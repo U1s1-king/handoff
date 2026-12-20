@@ -574,6 +574,12 @@ function analyze(doc) {
         pad.t = Math.max(pad.t, Math.max(0, rad + sp - oy));
         pad.b = Math.max(pad.b, Math.max(0, rad + sp + oy));
         any = true;
+      } else if (e.type === 'LAYER_BLUR' || e.type === 'FOREGROUND_BLUR') {
+        /* OpenPencil 的 render bounds 对整层模糊按 blur radius 向四边扩展 */
+        const by = Math.max(0, rad);
+        pad.l = Math.max(pad.l, by); pad.r = Math.max(pad.r, by);
+        pad.t = Math.max(pad.t, by); pad.b = Math.max(pad.b, by);
+        any = true;
       }
     }
     if (!any) return null;

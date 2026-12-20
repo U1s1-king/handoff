@@ -691,7 +691,16 @@ function bindCanvas() {
         hqActive--;
         if (el.isConnected) {
           const body = el.querySelector('.cv-frame-body');
-          if (body) { body.innerHTML = ''; body.appendChild(img); img.className = 'cv-hq'; }
+          if (body) {
+            body.innerHTML = '';
+            const fi = state.frameIndex && state.frameIndex.get(id);
+            if (fi && fi.frame && fi.frame.kind !== 'image') {
+              img.style.position = 'absolute';
+              playerFitHqImage(img, fi.frame, 1);
+            }
+            body.appendChild(img);
+            img.className = 'cv-hq';
+          }
           el.dataset.hqLoaded = '1';
           delete el.dataset.hqLoading;
         }
@@ -2153,7 +2162,7 @@ function playerFitHqImage(img, frame, hs) {
   const contentW = natW - left - right, contentH = natH - top - bottom;
   if (contentW <= 0 || contentH <= 0) return;
   if (!left && !right && !top && !bottom) {
-    img.style.left = ''; img.style.top = ''; img.style.width = ''; img.style.height = '';
+    img.style.left = '0'; img.style.top = '0'; img.style.width = '100%'; img.style.height = '100%';
     return;
   }
   img.style.width = (natW / contentW * 100) + '%';
