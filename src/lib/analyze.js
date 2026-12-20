@@ -556,6 +556,31 @@ function analyze(doc) {
   for (const v of folderMap.values()) componentFolders.push(v);
   componentFolders.sort((a, b) => b.count - a.count);
 
+  /* 顶层画板的投影等效果会让 OpenPencil 导出的 PNG 四边多出透明/阴影留白；
+     记录留白大小，播放器显示高保真图时据此裁掉留白，让画面与 .fig 几何热区对齐。
+     （offset 会影响上下/左右的不对称留白，例如 y=12 的投影：上留白小、下留白大） */
+  function hqPadOf(node) {
+    const pad = { l: 0, t: 0, r: 0, b: 0 };
+    let any = false;
+    for (const e of (node.effects || [])) {
+      if (!e || e.visible === false) continue;
+      const rad = Math.max(0, Number(e.radius) || 0);
+      const sp = Math.max(0, Number(e.spread) || 0);
+      const ox = Number(e.offset && e.offset.x) || 0;
+      const oy = Number(e.offset && e.offset.y) || 0;
+      if (e.type === 'DROP_SHADOW') {
+        pad.l = Math.max(pad.l, Math.max(0, rad + sp - ox));
+        pad.r = Math.max(pad.r, Math.max(0, rad + sp + ox));
+        pad.t = Math.max(pad.t, Math.max(0, rad + sp - oy));
+        pad.b = Math.max(pad.b, Math.max(0, rad + sp + oy));
+        any = true;
+      }
+    }
+    if (!any) return null;
+    const round = v => Math.round(v * 100) / 100;
+    return { l: round(pad.l), t: round(pad.t), r: round(pad.r), b: round(pad.b) };
+  }
+
   /* ===== 3. 页面 / 界面 ===== */
   const pages = [];
   for (const pg of doc.pages) {
@@ -577,6 +602,7 @@ function analyze(doc) {
         group: guessGroup(c.size, !!ip),
         kind: ip ? 'image' : 'render',
         image: ip ? ip.hash : null,
+        hqPad: ip ? null : hqPadOf(c),
         num: numPrefix(c.name)
       });
     }

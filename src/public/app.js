@@ -2129,6 +2129,39 @@ function playerGeoRects(frameId) {
   return out;
 }
 
+/* OpenPencil 导出高保真 PNG 会把画板投影等效果也画进去（四边多出透明/阴影留白）。
+   这里根据实际 PNG 尺寸与 frame.hqPad 的留白比例裁掉留白，让内容区正好铺满 frame，
+   否则画面会被等比缩小并向内偏移，而 .p-geo 热区仍按 .fig 几何定位，看起来就像热区整体向右下偏移。 */
+function playerFitHqImage(img, frame, hs) {
+  const natW = img.naturalWidth || 0, natH = img.naturalHeight || 0;
+  if (!natW || !natH) return;
+  const expW = Math.max(1, Math.round((frame.w || 0) * hs));
+  const expH = Math.max(1, Math.round((frame.h || 0) * hs));
+  const extraW = natW - expW, extraH = natH - expH;
+  const pad = frame.hqPad || null;
+  let left = 0, top = 0, right = 0, bottom = 0;
+  if (extraW > 2) {
+    const p = pad ? (Number(pad.l) || 0) + (Number(pad.r) || 0) : 0;
+    left = pad && p > 0 ? extraW * (Number(pad.l) || 0) / p : extraW / 2;
+    right = extraW - left;
+  }
+  if (extraH > 2) {
+    const p = pad ? (Number(pad.t) || 0) + (Number(pad.b) || 0) : 0;
+    top = pad && p > 0 ? extraH * (Number(pad.t) || 0) / p : extraH / 2;
+    bottom = extraH - top;
+  }
+  const contentW = natW - left - right, contentH = natH - top - bottom;
+  if (contentW <= 0 || contentH <= 0) return;
+  if (!left && !right && !top && !bottom) {
+    img.style.left = ''; img.style.top = ''; img.style.width = ''; img.style.height = '';
+    return;
+  }
+  img.style.width = (natW / contentW * 100) + '%';
+  img.style.height = (natH / contentH * 100) + '%';
+  img.style.left = (-left / contentW * 100) + '%';
+  img.style.top = (-top / contentH * 100) + '%';
+}
+
 /* 高保真画面上的热区：直接按 .fig 里的节点几何画命中框，避免近似渲染与高保真画面的偏移 */
 function playerBindGeo(geo) {
   let drag = null;
@@ -2237,6 +2270,7 @@ function playerBuildLayer(frame, scale, opts) {
     wrap.appendChild(hq);
     hq.src = imgUrl(frame.image);
   } else if (!LOCAL && state.opAvailable && !scrollable && !opts.noHq) {
+    const hs = frame.w > 1600 ? 1 : 2;
     hq = document.createElement('img');
     hq.className = 'p-hq';
     hq.alt = '';
@@ -2250,6 +2284,7 @@ function playerBuildLayer(frame, scale, opts) {
       }
       hq.onload = function () {
         if (!hq.parentNode) return;
+        playerFitHqImage(hq, frame, hs);
         wrap.classList.add('p-hq-on');
         if (geo) wrap.classList.add('p-geo-mode');
       };
