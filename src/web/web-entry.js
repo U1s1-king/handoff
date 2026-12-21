@@ -20,6 +20,7 @@ const render = require('../lib/render.js');
 const analyzeLib = require('../lib/analyze.js');
 const fd = require('../lib/fig-decode.js');
 const handoffLib = require('../lib/handoff.js');
+const playbackLib = require('../lib/playback.js');
 
 const encoder = new TextEncoder();
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.bin': 'application/octet-stream' };
@@ -136,6 +137,7 @@ function buildReportMarkdown(j) {
   L.push('| `images/` | 原样导出的全部图片 |');
   L.push('| `screens/` | 稿子里自带的整页截图，按编号命名 |');
   L.push('| `预览.html` | 双击用浏览器看所有画板的近似渲染 |');
+  L.push('| `原型播放.html` | 单个 HTML 文件：点击热区切换画板 / 叠加层 / 返回，可离线双击运行 |');
   L.push('');
   return L.join('\n');
 }
@@ -156,6 +158,9 @@ function textOf(name) {
     case '组件.json': return JSON.stringify({ folders: analysis.componentFolders, components: analysis.components }, null, 2);
     case '页面.json': return JSON.stringify(analysis.pages, null, 2);
     case '资源.json': return JSON.stringify(analysis.assets, null, 2);
+    case '原型播放.html':
+      if (!job.playbackHtml) job.playbackHtml = playbackLib.buildPlaybackPage(doc, analysis);
+      return job.playbackHtml;
     default: throw new Error('未知文件：' + name);
   }
 }
@@ -320,6 +325,8 @@ function exportZip() {
   if (shotsHtml) put('截图.html', shotsHtml);
 
   put('预览.html', buildGallery(job));
+  if (!job.playbackHtml) job.playbackHtml = playbackLib.buildPlaybackPage(doc, a);
+  put('原型播放.html', job.playbackHtml);
 
   put('使用说明.txt', [
     a.info.fileName + ' · 解析结果',
@@ -327,6 +334,7 @@ function exportZip() {
     '',
     '打开方式：',
     '  预览.html     —— 浏览器里看所有画板的近似渲染',
+    '  原型播放.html —— 单文件原型播放器：点击热区切换画板 / 叠加层 / 返回',
     '  截图.html     —— 稿子里自带的整页截图（如果有）',
     '  提炼.md       —— 设计标准 / 组件 / 页面 / 资源一页看完',
     '  report.md     —— 解析概览',

@@ -39,6 +39,7 @@ const render = require('./lib/render.js');
 const analyzeLib = require('./lib/analyze.js');
 const fd = require('./lib/fig-decode.js');
 const handoffLib = require('./lib/handoff.js');
+const playbackLib = require('./lib/playback.js');
 
 /* ---------- 用户配置 / 输出目录 ---------- */
 const CONFIG_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Handoff');
@@ -331,6 +332,7 @@ function buildReportMarkdown(job) {
   L.push('| `images/` | 原样导出的全部图片 |');
   L.push('| `screens/` | 稿子里自带的整页截图，按编号命名 |');
   L.push('| `预览.html` | 双击用浏览器看所有画板的近似渲染 |');
+  L.push('| `原型播放.html` | 单个 HTML 文件，点击热区切换画板 / 打开叠加层 / 返回，可离线双击运行 |');
   L.push('');
   return L.join('\n');
 }
@@ -457,6 +459,11 @@ function exportJob(job) {
     fs.writeFileSync(path.join(dir, '预览.html'), render.galleryPageHTML(previewItems, { title: a.info.fileName + ' 预览' }));
   }
 
+  /* 单文件原型播放：所有画板 + 交互合并到一个 HTML，图片内嵌，离线可点 */
+  try {
+    fs.writeFileSync(path.join(dir, '原型播放.html'), playbackLib.buildPlaybackPage(doc, a));
+  } catch (e) { /* 播放 HTML 失败不影响其它产物 */ }
+
   if (job.editOverrides && Object.keys(job.editOverrides).length) {
     fs.writeFileSync(path.join(dir, '编辑覆盖.json'), JSON.stringify({
       fileName: a.info.fileName,
@@ -471,6 +478,7 @@ function exportJob(job) {
     '',
     '打开方式：',
     '  预览.html     —— 浏览器里看所有画板的近似渲染',
+    '  原型播放.html —— 单文件原型播放器：点击热区切换画板 / 叠加层 / 返回',
     '  截图.html     —— 稿子里自带的整页截图（如果有）',
     '  提炼.md       —— 设计标准 / 组件 / 页面 / 资源一页看完',
     '  report.md     —— 解析概览',
@@ -620,7 +628,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'GET' && sub === 'file') {
         const name = u.searchParams.get('name') || '';
-        const allow = ['report.md', '提炼.md', 'outline.txt', 'screens-text.md', 'schema.txt', '设计标准.json', '组件.json', '页面.json', '资源.json'];
+        const allow = ['report.md', '提炼.md', 'outline.txt', 'screens-text.md', 'schema.txt', '设计标准.json', '组件.json', '页面.json', '资源.json', '原型播放.html'];
         const isHandoff = /^交付模板\/(?:[^/\\]+\/)*[^/\\]+\.md$/.test(name);
         if (allow.indexOf(name) < 0 && !isHandoff) { res.writeHead(403); return res.end(); }
         try {
