@@ -67,16 +67,44 @@ function userDocumentsDir() {
   for (const c of cands) { try { if (fs.existsSync(c)) return c; } catch (e) { } }
   return home;
 }
+function dirWritable(dir) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, '.handoff-write-test-' + process.pid + '-' + Date.now());
+    fs.writeFileSync(probe, '');
+    fs.unlinkSync(probe);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 function defaultOutputDir() {
   /* 跟着用户设备走：默认放「文档\Handoff\解析结果」，不再写 exe 所在目录（Program Files 可能无权限） */
-  return path.join(userDocumentsDir(), 'Handoff', '解析结果');
+  const docs = path.join(userDocumentsDir(), 'Handoff', '解析结果');
+  if (dirWritable(docs)) return docs;
+  /* Windows「受控文件夹访问」等策略可能禁止本程序写文档目录：自动退到用户目录下的 Handoff */
+  const homeOut = path.join(os.homedir(), 'Handoff', '解析结果');
+  if (dirWritable(homeOut)) return homeOut;
+  const localOut = path.join(process.env.LOCALAPPDATA || os.homedir(), 'Handoff', '解析结果');
+  if (dirWritable(localOut)) return localOut;
+  /* 最后兜底：程序自己目录 / 临时目录（某些安全策略会禁止程序写用户目录） */
+  const appOut = path.join(APP_ROOT, '解析结果');
+  if (dirWritable(appOut)) return appOut;
+  const tempOut = path.join(os.tmpdir(), 'Handoff', '解析结果');
+  if (dirWritable(tempOut)) return tempOut;
+  return homeOut;
 }
 const DEFAULT_OUT_DIR = defaultOutputDir();
 
 /* ---------- 参数 ---------- */
 function parseArgs(argv) {
   const saved = loadSettings();
-  const out = { port: 7788, outDir: (saved && typeof saved.outDir === 'string' && saved.outDir.trim()) ? path.resolve(saved.outDir.trim()) : DEFAULT_OUT_DIR, open: true, fig: null, portFile: '' };
+  let initialOut = (saved && typeof saved.outDir === 'string' && saved.outDir.trim()) ? path.resolve(saved.outDir.trim()) : DEFAULT_OUT_DIR;
+  if (!dirWritable(initialOut)) {
+    /* 旧配置可能指向当前策略不可写的目录（例如文档被受控文件夹访问拦截），本次自动回退 */
+    initialOut = DEFAULT_OUT_DIR;
+  }
+  const out = { port: 7788, outDir: initialOut, open: true, fig: null, portFile: '' };
   const start = 2; /* node: [node, script, ...args]；SEA: [exe, exe, ...args] */
   for (let i = start; i < argv.length; i++) {
     const a = argv[i];
@@ -636,7 +664,9 @@ const server = http.createServer(async (req, res) => {
           const filePath = path.join(job.exportDir, name);
           if (!filePath.startsWith(job.exportDir + path.sep)) { res.writeHead(403); return res.end(); }
           const buf = fs.readFileSync(filePath);
-          res.writeHead(200, { 'Content-Type': name.endsWith('.json') ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'Content-Length': buf.length });
+          const mime = name === '原型播放.html' ? 'text/html; charset=utf-8'
+            : (name.endsWith('.json') ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8');
+          res.writeHead(200, { 'Content-Type': mime, 'Content-Length': buf.length });
           return res.end(buf);
         } catch (e) { return json(res, 500, { error: e.message }); }
       }

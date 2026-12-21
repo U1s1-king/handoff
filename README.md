@@ -24,7 +24,7 @@
 把 Figma 本地保存的 **`.fig`** 拖进界面，一键得到设计标准、页面 / 画板 / 组件 / 文案、高保真预览、原型播放，以及可直接开工的「全局总览 + 每页标准 + 多栈提示词」交付包。
 
 <a href="https://fig.zhaokening.ccwu.cc/"><img src="https://img.shields.io/badge/ENTER_HANDOFF-fig.zhaokening.ccwu.cc-7C5CFF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open online app"></a>
-<a href="https://github.com/U1s1-king/handoff/releases"><img src="https://img.shields.io/badge/DOWNLOAD_WINDOWS-v2.2.0-1ED760?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+<a href="https://github.com/U1s1-king/handoff/releases"><img src="https://img.shields.io/badge/DOWNLOAD_WINDOWS-v2.2.1-1ED760?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
 
 <br>
 
@@ -172,7 +172,7 @@
 
 桌面版全程离线：文件只在本机解析，不上传、不需要 Figma 账号、不联网。在线版只需第一次加载网页，`.fig` 也只在浏览器内存里解析、不上传。
 
-当前版本：**v2.2.0**（见 [Releases](https://github.com/U1s1-king/handoff/releases)）。
+当前版本：**v2.2.1**（见 [Releases](https://github.com/U1s1-king/handoff/releases)）。
 
 > 原型播放的已知边界：交互组件状态切换（`SWAP_STATE` / Change to）、变量与条件动作暂不支持；Smart Animate 暂按溶解转场降级处理；`SCROLL_TO` 目前直接定位，不做滚动补间动画。交付模板里的颜色来自页面可见填充 / 描边 / 渐变色，组件内部文案与颜色以设计稿和组件页面为准。
 
@@ -364,7 +364,7 @@ node src/server.js "D:\某文件.fig"   # 启动时直接解析
 
 没有配置交互的 `.fig` 会自动按幻灯片播放。原型里标记为 `INSTANT` 的交互，提示词也会要求不要强加动画。
 
-> `原型播放.html` 使用「近似渲染」HTML 合并所有画板（和在线版播放一致），图片/截图会转成 data URL 内嵌，因此只有一个文件；不依赖服务器、`images/` 目录或网络。第一版支持点击触发的跳转、叠加层、返回、关闭、URL 和滚动到；悬停/按下临时状态、拖拽、延时触发和 Smart Animate 转场暂不在离线 HTML 中还原。
+> `原型播放.html` 使用「近似渲染」HTML 合并所有画板（和在线版播放一致），图片/截图会转成 data URL 内嵌，因此只有一个文件；不依赖服务器、`images/` 目录或网络。第一版支持点击触发的跳转、叠加层、返回、关闭、URL 和滚动到；悬停/按下临时状态、拖拽、延时触发和 Smart Animate 转场暂不在离线 HTML 中还原。界面「原始数据」里点「打开播放」可立即预览；点「下载」会直接保存到「下载\Handoff」。
 
 ---
 
@@ -427,7 +427,7 @@ npm run web:deploy
 | 组件 | 组件缩略预览、尺寸、使用次数、文案、变体，按文件夹分组、可搜索 |
 | 图层结构 | 完整节点树 + 搜索，点节点看属性，可在预览里高亮 |
 | 图片资源 | 缩略图、尺寸、体积、引用次数，可筛未引用 |
-| 原始数据 | 原型播放.html / 提炼.md / outline.txt / screens-text.md / JSON / schema.txt；「交付模板」含全局总览、全局提示词、每页标准与通用 / React / Vue / 原生 HTML 四套提示词；底部可查看 / 修改 / 打开输出目录 |
+| 原始数据 | 原型播放.html（可查看 / 打开播放 / 下载）/ 提炼.md / outline.txt / screens-text.md / JSON / schema.txt；「交付模板」含全局总览、全局提示词、每页标准与通用 / React / Vue / 原生 HTML 四套提示词；底部可查看 / 修改 / 打开输出目录 |
 
 ### 导出产物
 
@@ -584,13 +584,16 @@ $env:FIG_TEST_FILE = "D:\test.fig"; npm test
 看 exe 目录下 `.runtime\server.log` 和 `.runtime\launcher.log`；也可以手动把 `http://127.0.0.1:7788/` 粘到浏览器。
 
 **Q：exe 多大？为什么还要解压 `.runtime`？**
-v2.2.0 的 exe 约 54 MB，里面压缩了一个 `runtime.zip`（约 47 MB）：Node 运行时、应用 `app.cjs`、OpenPencil 渲染引擎 + WASM + 字体。首次启动解压到 `.runtime\`（约 130 MB）。不想带运行时可以用源码方式跑 `node src/server.js`。
+v2.2.1 的 exe 约 48 MB，里面压缩了一个 `runtime.zip`（约 47 MB）：Node 运行时、应用 `app.cjs`、OpenPencil 渲染引擎 + WASM + 字体。首次启动解压到 `.runtime\`（约 130 MB）。不想带运行时可以用源码方式跑 `node src/server.js`。
 
 **Q：`.runtime` 能删吗？**
 能。删掉后下次启动会重新解压（几秒）。
 
 **Q：导出目录在哪？**
 默认在「文档\Handoff\解析结果\」，跟着当前 Windows 用户走；界面 **原始数据 → 输出目录** 可以改路径或点「选择文件夹…」，保存后会自动记住。左下角会显示当前路径，点「打开输出目录」可打开。
+
+**Q：点「下载」弹出“另存为”并提示没有权限？**
+新版桌面窗口会把 WebView2 的下载直接保存到当前用户的 `下载\Handoff\` 目录，不再弹出系统“另存为”，也不会默认落到没有权限的目录。`原型播放.html` 还可以直接点原始数据页的「打开播放」立即预览，或从输出目录里双击打开。如果 Windows「受控文件夹访问」等策略禁止本程序写「文档」目录，默认输出目录会自动退到 `用户目录\Handoff\解析结果`，避免导出失败。
 
 **Q：在线版安全吗？**
 安全。在线版是纯静态网页，所有解析都在浏览器里完成，`.fig` 不会发到任何服务器（托管方 Cloudflare 只提供 HTML/JS 文件）。

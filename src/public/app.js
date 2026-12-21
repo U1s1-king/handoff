@@ -1115,6 +1115,7 @@ function renderRaw() {
   for (const [name, desc] of RAW_FILES) {
     html += '<div class="raw-card"><b>' + name + '</b><span>' + desc + '</span><div class="row">' +
       '<button class="btn tiny" data-view-file="' + name + '">查看</button>' +
+      (name === '原型播放.html' ? '<a class="btn tiny" style="text-decoration:none" target="_blank" rel="noopener" href="' + (LOCAL ? LOCAL.fileHtmlUrl(name) : jobBase() + '/file?name=' + encodeURIComponent(name)) + '">打开播放</a>' : '') +
       '<a class="btn tiny ghost" style="text-decoration:none" href="' + (LOCAL ? LOCAL.fileDownloadUrl(name) : jobBase() + '/file?name=' + encodeURIComponent(name)) + '" download="' + name + '">下载</a></div></div>';
   }
   html += '</div>';

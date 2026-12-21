@@ -39,6 +39,7 @@ function blobUrl(data, type) {
   return url;
 }
 function textBlobUrl(text) { return blobUrl(text, 'text/plain;charset=utf-8'); }
+function htmlBlobUrl(text) { return blobUrl(text, 'text/html;charset=utf-8'); }
 function disposeUrls() {
   for (const u of objectUrls) { try { URL.revokeObjectURL(u); } catch (e) { } }
   objectUrls.clear();
@@ -461,6 +462,7 @@ window.FigStudioLocal = {
   symbolHtml: symbolHtml,
   fileText(name) { return textOf(name); },
   fileDownloadUrl(name) { return textBlobUrl(textOf(name)); },
+  fileHtmlUrl(name) { return htmlBlobUrl(textOf(name)); },
   exportZip: exportZip,
   outputDir: '（在线版）结果只保存在浏览器内存'
 };

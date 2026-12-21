@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("@@PRODUCT@@")]
 [assembly: AssemblyProduct("@@PRODUCT@@")]
-[assembly: AssemblyDescription("本地解析 Figma .fig 的图形工作台（无边框窗口）")]
+[assembly: AssemblyDescription("Handoff · UI 设计到前端交付工作台")]
 [assembly: AssemblyFileVersion("@@VERSION@@.0")]
 
 class Launcher
@@ -38,6 +38,28 @@ class Launcher
     static extern bool SetProcessDPIAware();
     [DllImport("dwmapi.dll", PreserveSig = true)]
     static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+    [DllImport("shell32.dll")]
+    static extern int SHGetKnownFolderPath(ref Guid rfid, uint dwFlags, IntPtr hToken, out IntPtr pszPath);
+    [DllImport("ole32.dll")]
+    static extern void CoTaskMemFree(IntPtr pv);
+
+    /* 当前用户真实的「下载」文件夹（可能被重定向到 D 盘 / OneDrive） */
+    static string GetDownloadsDir()
+    {
+        try
+        {
+            Guid g = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+            IntPtr p;
+            if (SHGetKnownFolderPath(ref g, 0, IntPtr.Zero, out p) == 0 && p != IntPtr.Zero)
+            {
+                string s = Marshal.PtrToStringUni(p);
+                CoTaskMemFree(p);
+                if (!string.IsNullOrEmpty(s)) return s;
+            }
+        }
+        catch { }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
 
     [STAThread]
     static int Main(string[] args)
@@ -367,6 +389,35 @@ class Launcher
                 try { msg = e.TryGetWebMessageAsString(); } catch { }
                 if (msg == null) return;
                 HandleWindowMessage(form, web, msg);
+            };
+            /* 下载直接保存到「下载\Handoff」，避免系统“另存为”默认落到无权限目录 */
+            web.CoreWebView2.DownloadStarting += delegate(object sender, CoreWebView2DownloadStartingEventArgs e)
+            {
+                try
+                {
+                    string dir = Path.Combine(GetDownloadsDir(), "Handoff");
+                    Directory.CreateDirectory(dir);
+                    string name = Path.GetFileName(e.ResultFilePath ?? "");
+                    if (string.IsNullOrEmpty(name)) name = "download.bin";
+                    string target = Path.Combine(dir, name);
+                    if (File.Exists(target))
+                    {
+                        string stem = Path.GetFileNameWithoutExtension(name);
+                        string ext = Path.GetExtension(name);
+                        for (int i = 1; i < 1000; i++)
+                        {
+                            target = Path.Combine(dir, stem + " (" + i + ")" + ext);
+                            if (!File.Exists(target)) break;
+                        }
+                    }
+                    e.ResultFilePath = target;
+                    e.Handled = true;
+                    Diag("下载保存到：" + target);
+                }
+                catch (Exception ex)
+                {
+                    Diag("处理下载失败：" + ex.Message);
+                }
             };
             web.CoreWebView2.NavigationCompleted += delegate(object sender, CoreWebView2NavigationCompletedEventArgs e)
             {
