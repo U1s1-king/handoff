@@ -368,6 +368,181 @@ function extractPrototype(doc) {
   };
 }
 
+/* ---------- 设计稿未配置原型时：按画板标题 / 文案自动推断点击跳转 ----------
+   说明：只对完全没有 prototypeInteractions 的设计稿启用，尽量保守：
+   - 文本与某个画板标题一致（例如侧边栏「试卷库」、按钮「新建阅卷」）→ 跳转对应画板
+   - 「返回 / 关闭 / 取消」→ 返回上一屏
+   - 新建/编辑/添加类画板里的「保存 / 提交 / 创建 / 确定」→ 回到同模块列表画板
+   - 「首页 / 主页 / 工作台」→ 有对应画板时才跳，不强行猜
+   找不到目标就不加，避免乱跳。详情行、图标按钮等仍建议在 Figma 里配置原型。 */
+function inferPrototype(doc, pages) {
+  const interactions = {};
+  const rects = {};
+  const targets = new Set();
+  const orderMap = new Map();
+  (doc.ordered || []).forEach(function (n, i) { orderMap.set(gk(n.guid), i); });
+  const parentMap = new Map();
+  function norm(s) {
+    return String(s || '').replace(/\s+/g, '').replace(/[：:]/g, '').trim();
+  }
+  function frameTitle(name) {
+    return String(name || '').replace(/^\s*\d+\s*[·.•\-—_:：、]\s*/, '').replace(/[（(].*$/, '').trim();
+  }
+  const targetMap = new Map();
+  const frameList = [];
+  for (const pg of (pages || [])) {
+    if (/internal\s*only/i.test(pg.name || '')) continue;
+    for (const f of (pg.frames || [])) {
+      if (f.kind !== 'render' && f.kind !== 'image') continue;
+      frameList.push({ f: f, pg: pg });
+      const title = norm(frameTitle(f.name));
+      if (title && !targetMap.has(title)) targetMap.set(title, f.id);
+      if (f.kind === 'render') {
+        const node = doc.byId.get(f.id);
+        if (!node) continue;
+        const collect = n => {
+          for (const c of core.childrenOf(doc, n)) {
+            parentMap.set(c, n);
+            collect(c);
+          }
+        };
+        collect(node);
+      }
+    }
+  }
+  if (!frameList.length) return { interactions: interactions, rects: rects, targets: [], starts: [], total: 0 };
+  const clickableTypes = new Set(['FRAME', 'INSTANCE', 'COMPONENT', 'SYMBOL', 'RECTANGLE', 'ROUNDED_RECTANGLE']);
+  function controlFor(textNode, frameNode) {
+    const tw = textNode.size ? textNode.size.x : 0;
+    const th = textNode.size ? textNode.size.y : 0;
+    let cur = parentMap.get(textNode);
+    let depth = 0;
+    while (cur && cur !== frameNode && depth++ < 6) {
+      if (clickableTypes.has(cur.type) && cur.size) {
+        const w = cur.size.x || 0, h = cur.size.y || 0;
+        if (w >= tw * 0.8 && h >= th * 0.8 && w <= Math.max(tw * 8, 320) && h <= Math.max(th * 4, 72)) return cur;
+      }
+      cur = parentMap.get(cur);
+    }
+    return textNode;
+  }
+  /* 列表行：文本较长、位于一个较宽且与兄弟行尺寸相似的容器里 */
+  function rowFor(textNode, frameNode, frameW) {
+    let cur = parentMap.get(textNode);
+    let depth = 0;
+    while (cur && cur !== frameNode && depth++ < 8) {
+      const w = cur.size ? cur.size.x : 0;
+      const h = cur.size ? cur.size.y : 0;
+      if ((cur.type === 'FRAME' || cur.type === 'INSTANCE') && w >= frameW * 0.45 && h >= 36 && h <= 140) {
+        const par = parentMap.get(cur);
+        if (par) {
+          let similar = 0;
+          for (const c of core.childrenOf(doc, par)) {
+            const cw = c.size ? c.size.x : 0;
+            const ch = c.size ? c.size.y : 0;
+            if (c === cur || (Math.abs(cw - w) <= Math.max(24, w * 0.15) && Math.abs(ch - h) <= Math.max(16, h * 0.35))) similar++;
+          }
+          if (similar >= 2) return cur;
+        }
+      }
+      cur = parentMap.get(cur);
+    }
+    return null;
+  }
+  let total = 0;
+  for (const item of frameList) {
+    const f = item.f;
+    if (f.kind !== 'render') continue;
+    const frameNode = doc.byId.get(f.id);
+    if (!frameNode) continue;
+    const curTitle = frameTitle(f.name);
+    const baseTitle = curTitle.replace(/^(新建|添加|创建|编辑|修改)/, '');
+    const saveTarget = /^(新建|添加|创建|编辑|修改)/.test(curTitle) && baseTitle !== curTitle ? (targetMap.get(norm(baseTitle)) || '') : '';
+    const moduleBase = curTitle.replace(/(库|管理|列表|中心|制作|检查|记录|账户|设置|日志|诊断|分析|批次|扫描|复核|预览|打印|详情|编辑|新建|添加|创建)$/, '') || curTitle;
+    const detailTarget = targetMap.get(norm(moduleBase + '详情')) || '';
+    const rowTarget = detailTarget && detailTarget !== f.id ? detailTarget : '';
+    const frameUsed = new Set();
+    const walk = node => {
+      if (!node || node.visible === false) return;
+      if (node.type === 'TEXT') {
+        const rawText = String(core.textOf(node) || '').trim();
+        const text = norm(rawText);
+        if (text && rawText.length <= 30) {
+          let target = '';
+          let isBack = false;
+          if (/^(返回|关闭|取消|上一步)$/.test(text)) isBack = true;
+          else if (/^(保存|提交|创建|确定|完成)$/.test(text) && saveTarget) target = saveTarget;
+          else if (/^(首页|主页|工作台)$/.test(text)) target = targetMap.get(text) || '';
+          else target = targetMap.get(text) || '';
+          /* 按钮文案是「预览 / 打印 / 详情 / 编辑」等通用词时，按当前模块拼出目标画板，
+             例如 试卷库 → 试卷预览 / 试卷打印，阅卷 → 阅卷详情 */
+          if (!isBack && !target && /^(预览|打印|详情|查看|查看详情|编辑|新建|添加|创建)$/.test(text)) {
+            const cand = targetMap.get(norm(moduleBase + text)) || ((text === '查看' || text === '查看详情') ? targetMap.get(norm(moduleBase + '详情')) : '');
+            if (cand && cand !== f.id) target = cand;
+          }
+          if (!isBack && !target && /^(新建|添加|创建)/.test(text)) {
+            const stem = text.replace(/^(新建|添加|创建)/, '');
+            const cands = Array.from(targetMap.entries()).filter(([t]) => t && t !== norm(curTitle) && t.includes(stem) && /(新建|添加|创建|制作|编辑)/.test(t));
+            if (cands.length === 1 && cands[0][1] !== f.id) target = cands[0][1];
+          }
+          if (isBack || target) {
+            const ctrl = controlFor(node, frameNode);
+            const id = gk(ctrl.guid);
+            if (!frameUsed.has(id) && (isBack || target !== f.id)) {
+              const r = pRectInFrame(doc, ctrl, frameNode);
+              if (r.w > 0 && r.h > 0) {
+                frameUsed.add(id);
+                interactions[id] = [{
+                  event: { trigger: 'ON_CLICK', maintained: false, delay: 0, keyCodes: [], device: '' },
+                  actions: [isBack ? { type: 'BACK', inferred: true } : { type: 'NODE', nav: 'NAVIGATE', target: target, inferred: true }],
+                  inferred: true
+                }];
+                r.frame = f.id;
+                r.o = orderMap.has(id) ? orderMap.get(id) : 0;
+                rects[id] = r;
+                if (target) targets.add(target);
+                total++;
+              }
+            }
+          }
+        }
+        if (rawText.length > 6 && rawText.length <= 40 && rowTarget) {
+          /* 列表行整行可点：只有当前模块存在「XX详情」画板时才推断，避免乱跳 */
+          const row = rowFor(node, frameNode, f.w);
+          if (row) {
+            const id = gk(row.guid);
+            if (!frameUsed.has(id)) {
+              const r = pRectInFrame(doc, row, frameNode);
+              if (r.w > 0 && r.h > 0) {
+                frameUsed.add(id);
+                interactions[id] = [{
+                  event: { trigger: 'ON_CLICK', maintained: false, delay: 0, keyCodes: [], device: '' },
+                  actions: [{ type: 'NODE', nav: 'NAVIGATE', target: rowTarget, inferred: true }],
+                  inferred: true
+                }];
+                r.frame = f.id;
+                r.o = orderMap.has(id) ? orderMap.get(id) : 0;
+                rects[id] = r;
+                targets.add(rowTarget);
+                total++;
+              }
+            }
+          }
+        }
+      }
+      for (const c of core.childrenOf(doc, node)) walk(c);
+    };
+    walk(frameNode);
+  }
+  let start = frameList.find(x => /首页|主页|工作台|概览/.test(frameTitle(x.f.name))) || frameList[0];
+  const starts = start ? [{
+    id: start.f.id, name: start.f.name || '', flow: '自动推断',
+    description: '设计稿未配置原型交互，按画板标题与按钮文案自动推断跳转',
+    position: '', pageId: start.pg.id || '', pageName: start.pg.name || ''
+  }] : [];
+  return { interactions: interactions, rects: rects, targets: Array.from(targets), starts: starts, total: total };
+}
+
 /* ---------- 主体 ---------- */
 function analyze(doc) {
   const nodes = doc.ordered;
@@ -652,6 +827,22 @@ function analyze(doc) {
   }
   assets.sort((a, b) => b.bytes - a.bytes);
 
+  /* 设计稿完全没有配置原型交互时，按画板标题 / 按钮文案自动补一套点击跳转 */
+  if (!prototype.total) {
+    try {
+      const auto = inferPrototype(doc, pages);
+      if (auto.total) {
+        prototype.interactions = auto.interactions;
+        prototype.rects = auto.rects;
+        prototype.targets = auto.targets;
+        prototype.total = auto.total;
+        prototype.inferred = true;
+        prototype.inferredCount = auto.total;
+        if (!prototype.starts || !prototype.starts.length) prototype.starts = auto.starts;
+      }
+    } catch (e) { /* 自动推断失败不影响解析 */ }
+  }
+
   /* ===== 5. 概览 ===== */
   const thumbSize = doc.meta && doc.meta.client_meta && doc.meta.client_meta.thumbnail_size;
   const bg = doc.meta && doc.meta.client_meta && doc.meta.client_meta.background_color;
@@ -675,6 +866,7 @@ function analyze(doc) {
     variables: variables.length,
     prototypeInteractions: prototype.total,
     prototypeFlows: prototype.starts.length,
+    prototypeInferred: !!prototype.inferred,
     hasThumbnail: !!doc.thumbnail
   };
 

@@ -48,6 +48,7 @@ const PLAYER_JS = `
   var titleEl = document.getElementById('hnTitle');
   var backBtn = document.getElementById('hnBack');
   var restartBtn = document.getElementById('hnRestart');
+  var hintEl = document.getElementById('hnHint');
   var resizeTimer = null;
 
   function hasActions(id) {
@@ -312,6 +313,7 @@ const PLAYER_JS = `
     resizeTimer = setTimeout(function () { render(false); }, 120);
   });
   buildOptions();
+  if (DATA.inferred && hintEl) hintEl.textContent = '设计稿未配置原型交互，已按画板标题 / 按钮文案自动推断跳转 · 长页面可上下滚动 · ←/Backspace 返回';
   state.startId = starts[0] ? starts[0].id : (frames[0] ? frames[0].id : '');
   var hashId = '';
   try { hashId = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) { hashId = ''; }
@@ -399,7 +401,8 @@ function buildPlaybackPage(doc, analysis, opts) {
     frames: frames,
     interactions: proto.interactions || {},
     overlay: proto.overlay || {},
-    starts: starts
+    starts: starts,
+    inferred: !!proto.inferred
   };
   const title = fileName + ' · 原型播放';
   return '<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">' +

@@ -1098,7 +1098,7 @@ function renderAssets() {
 
 /* ===== 原始数据 ===== */
 const RAW_FILES = [
-  ['原型播放.html', '单文件原型播放：点击热区切换画板 / 叠加层 / 返回（离线双击可用）'],
+  ['原型播放.html', '单文件可交互原型：点击热区切换画板 / 叠加层 / 返回；未配置原型时自动推断跳转（离线双击可用）'],
   ['提炼.md', '设计标准 / 组件 / 页面 / 资源，一页看完'],
   ['report.md', '解析概览与产物说明'],
   ['outline.txt', '完整节点树（含绝对坐标）'],
@@ -1111,7 +1111,13 @@ const RAW_FILES = [
 ];
 function renderRaw() {
   let html = '<div class="toolbar"><b style="font-size:15px">原始数据</b><span class="count">这些文件在导出后可离线查看</span>' +
-    '<span class="grow"></span><button class="btn tiny ghost" data-act="export">导出全部</button></div><div class="raw-grid">';
+    '<span class="grow"></span><button class="btn tiny ghost" data-act="export">导出全部</button></div>' +
+    '<div class="count" style="margin:-4px 0 12px;color:#9a9aa6;font-size:12px;line-height:1.7">' +
+    (LOCAL
+      ? '在线版：点「下载」按浏览器保存位置保存；点「打开播放」可直接预演。'
+      : '桌面版：点「下载」会自动保存到 下载\\Handoff（不再弹“另存为”）；点「打开播放」可直接预演，不需要先下载。') +
+    (LOCAL ? '' : ' <button class="btn tiny ghost" data-act="open-downloads" style="margin-left:4px">打开下载目录</button>') +
+    '</div><div class="raw-grid">';
   for (const [name, desc] of RAW_FILES) {
     html += '<div class="raw-card"><b>' + name + '</b><span>' + desc + '</span><div class="row">' +
       '<button class="btn tiny" data-view-file="' + name + '">查看</button>' +
@@ -1195,6 +1201,11 @@ async function onContentClick(e) {
         const r = await fetch('/api/open-output', { method: 'POST' }).then(x => x.json());
         toast(r.ok ? '已打开：' + r.dir : '打不开文件夹，路径：' + r.dir);
       } catch (e) { toast('打开失败', true); }
+      return;
+    }
+    if (a === 'open-downloads') {
+      if (LOCAL || !(window.chrome && window.chrome.webview)) return toast('在线版请在浏览器下载列表中查看', true);
+      try { window.chrome.webview.postMessage('open-downloads'); } catch (e) { toast('打开下载目录失败', true); }
       return;
     }
     if (a === 'preview-all') return setTab('preview');
@@ -1782,6 +1793,9 @@ function initDesktopShell() {
     post('win-' + act);
   });
   wv.addEventListener('message', e => {
+    let parsed = null;
+    try { if (typeof e.data === 'string' && e.data.charAt(0) === '{') parsed = JSON.parse(e.data); } catch (err) { parsed = null; }
+    if (parsed && parsed.type === 'download-done') { toast('已保存到 ' + parsed.path); return; }
     const d = String(e.data || '');
     if (d === 'state:max') document.documentElement.classList.add('win-maximized');
     else if (d === 'state:normal') document.documentElement.classList.remove('win-maximized');
@@ -1938,6 +1952,9 @@ function startPlayer(opts) {
   p.open = true;
   p.startFrame = fid;
   p.frameId = fid;
+  if (state.data && state.data.prototype && state.data.prototype.inferred) {
+    toast('设计稿未配置原型交互，已按画板标题 / 按钮文案自动推断跳转');
+  }
   playerPopulateFlows();
   playerSetScreen(fid, [], null, { initial: true });
   const pl = document.getElementById('player');

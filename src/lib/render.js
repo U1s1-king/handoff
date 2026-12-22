@@ -904,12 +904,17 @@ function galleryPageHTML(items, opts) {
       : '<div class="art" style="width:' + w + 'px;height:' + h + 'px">' + it.html + '</div>';
     body += '<section class="card"><h2>' + esc(it.title || '') + ' <span>' + w + '×' + h + '</span></h2>' + content + '</section>';
   }
+  const banner = opts.playbackHref
+    ? '<div class="playback-banner">这是静态总览页（只看画板）。需要点击热区切换页面，请打开 <a href="' + esc(opts.playbackHref) + '">原型播放.html</a>。</div>'
+    : '';
   return '<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>' + esc(opts.title || 'Figma 预览') + '</title>' +
     '<style>' + PAGE_CSS + 'body{background:' + (opts.background || '#15151a') + ';color:#ddd;padding:24px}' +
+    '.playback-banner{margin:-8px 0 22px;padding:10px 14px;border:1px solid #8b5cf655;border-radius:10px;background:#1d1830;color:#d8d2f0;font-size:13px}' +
+    '.playback-banner a{color:#c4b5fd;font-weight:600}' +
     '.card{margin-bottom:40px}.card h2{font:600 15px/1.4 "Segoe UI","PingFang SC",sans-serif;margin:0 0 10px;color:#e8e8ea}' +
     '.card h2 span{font-weight:400;color:#777;font-size:12px;margin-left:8px}' +
     '.card .art{box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px}' +
-    '</style></head><body>' + body + '</body></html>';
+    '</style></head><body>' + banner + body + '</body></html>';
 }
 
 module.exports = {

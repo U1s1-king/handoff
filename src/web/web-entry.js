@@ -137,8 +137,8 @@ function buildReportMarkdown(j) {
   L.push('| `schema.txt` | Kiwi Schema 定义 |');
   L.push('| `images/` | 原样导出的全部图片 |');
   L.push('| `screens/` | 稿子里自带的整页截图，按编号命名 |');
-  L.push('| `预览.html` | 双击用浏览器看所有画板的近似渲染 |');
-  L.push('| `原型播放.html` | 单个 HTML 文件：点击热区切换画板 / 叠加层 / 返回，可离线双击运行 |');
+  L.push('| `预览.html` | 静态总览：看所有画板的近似渲染；需要点击热区切换页面请打开 `原型播放.html` |');
+  L.push('| `原型播放.html` | 单文件可交互原型：点击热区切换画板 / 叠加层 / 返回；设计稿没有配置原型时会按画板/文案自动推断跳转 |');
   L.push('');
   return L.join('\n');
 }
@@ -248,7 +248,7 @@ function buildGallery(j) {
     }
     if (items.length >= 120) break;
   }
-  return render.galleryPageHTML(items, { title: a.info.fileName + ' 预览' });
+  return render.galleryPageHTML(items, { title: a.info.fileName + ' 预览', playbackHref: '原型播放.html' });
 }
 
 function buildShotsHtml(j) {
@@ -334,8 +334,8 @@ function exportZip() {
     '================================',
     '',
     '打开方式：',
-    '  预览.html     —— 浏览器里看所有画板的近似渲染',
-    '  原型播放.html —— 单文件原型播放器：点击热区切换画板 / 叠加层 / 返回',
+    '  预览.html     —— 静态总览，只看所有画板（需要点击交互请打开 原型播放.html）',
+    '  原型播放.html —— 单文件可交互原型：点击热区切换画板 / 叠加层 / 返回（设计稿未配置原型时自动推断跳转）',
     '  截图.html     —— 稿子里自带的整页截图（如果有）',
     '  提炼.md       —— 设计标准 / 组件 / 页面 / 资源一页看完',
     '  report.md     —— 解析概览',

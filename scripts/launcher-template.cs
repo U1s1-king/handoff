@@ -413,6 +413,26 @@ class Launcher
                     e.ResultFilePath = target;
                     e.Handled = true;
                     Diag("下载保存到：" + target);
+                    try
+                    {
+                        CoreWebView2DownloadOperation op = e.DownloadOperation;
+                        if (op != null)
+                        {
+                            op.StateChanged += delegate(object s2, object e2)
+                            {
+                                try
+                                {
+                                    if (op.State == CoreWebView2DownloadState.Completed)
+                                    {
+                                        string ep = target.Replace("\\", "\\\\").Replace("\"", "\\\"");
+                                        web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"download-done\",\"path\":\"" + ep + "\"}");
+                                    }
+                                }
+                                catch { }
+                            };
+                        }
+                    }
+                    catch { }
                 }
                 catch (Exception ex)
                 {
@@ -464,6 +484,13 @@ class Launcher
             if (msg == "win-close")
             {
                 form.Close();
+                return;
+            }
+            if (msg == "open-downloads")
+            {
+                string dir = Path.Combine(GetDownloadsDir(), "Handoff");
+                Directory.CreateDirectory(dir);
+                Process.Start("explorer.exe", "\"" + dir + "\"");
                 return;
             }
         }
