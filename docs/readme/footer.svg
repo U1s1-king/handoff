@@ -1,23 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 150" role="img" aria-label="HANDOFF — built for design and code">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 228" role="img" aria-label="HANDOFF — built for design and code">
   <defs>
-    <linearGradient id="fline" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#7c5cff" stop-opacity="0"/>
-      <stop offset="35%" stop-color="#7c5cff" stop-opacity=".7"/>
-      <stop offset="65%" stop-color="#22d3ee" stop-opacity=".75"/>
-      <stop offset="100%" stop-color="#1ed760" stop-opacity="0"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080A16"/>
+      <stop offset=".55" stop-color="#0D0B1E"/>
+      <stop offset="1" stop-color="#08131D"/>
     </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F4F2FF"/>
+      <stop offset=".55" stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#22D3EE" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#34D399" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#FFFFFF" stroke-opacity=".035"/>
+    </pattern>
+    <filter id="blur"><feGaussianBlur stdDeviation="30"/></filter>
   </defs>
-  <path d="M80 114 C300 86 520 128 700 106 S1120 82 1320 112" fill="none" stroke="url(#fline)" stroke-width="2">
-    <animate attributeName="d" dur="9s" repeatCount="indefinite"
-      values="M80 114 C300 86 520 128 700 106 S1120 82 1320 112;M80 100 C300 128 520 86 700 114 S1120 128 1320 100;M80 114 C300 86 520 128 700 106 S1120 82 1320 112"/>
-  </path>
-  <g fill="#7c5cff" opacity=".55">
-    <circle cx="360" cy="100" r="3"><animate attributeName="cy" values="100;88;100" dur="4s" repeatCount="indefinite"/></circle>
-    <circle cx="520" cy="116" r="2.5"><animate attributeName="cy" values="116;126;116" dur="5s" repeatCount="indefinite"/></circle>
-    <circle cx="860" cy="98" r="2.5"><animate attributeName="cy" values="98;86;98" dur="4.6s" repeatCount="indefinite"/></circle>
-    <circle cx="1040" cy="112" r="3" fill="#22d3ee"><animate attributeName="cy" values="112;122;112" dur="5.2s" repeatCount="indefinite"/></circle>
+  <style>
+    .float{animation:float 6s ease-in-out infinite}
+    .float2{animation:float 7s ease-in-out infinite;animation-delay:-2.4s}
+    .dash{stroke-dasharray:5 10;animation:dash 1.8s linear infinite}
+    .pulse{animation:pulse 2.6s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    @keyframes dash{to{stroke-dashoffset:-30}}
+    @keyframes pulse{0%,100%{opacity:.3}50%{opacity:.9}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <rect width="1200" height="228" rx="26" fill="url(#bg)"/>
+  <rect width="1200" height="228" rx="26" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="226" rx="25" fill="none" stroke="#FFFFFF" stroke-opacity=".07"/>
+  <circle cx="180" cy="210" r="180" fill="#7C5CFF" opacity=".14" filter="url(#blur)"/>
+  <circle cx="1040" cy="20" r="170" fill="#22D3EE" opacity=".1" filter="url(#blur)"/>
+
+  <g transform="translate(64 58)">
+    <rect x="0" y="0" width="72" height="72" rx="20" fill="#8B5CF6" fill-opacity=".15" stroke="#A78BFA" stroke-opacity=".45"/>
+    <path d="M22 20V52M50 20V52M22 36H50" stroke="#DDD6FE" stroke-width="6" stroke-linecap="round"/>
+    <path d="M50 20L60 28L50 36" fill="#34D399"/>
+    <text x="94" y="42" font-family="Inter, 'Segoe UI', sans-serif" font-size="38" font-weight="800" fill="url(#brand)" letter-spacing="-1">HANDOFF</text>
+    <text x="96" y="66" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#A8A5C2">UI 设计到前端交付工作台</text>
   </g>
-  <text x="700" y="58" text-anchor="middle" font-family="'Microsoft YaHei UI', 'PingFang SC', 'Segoe UI', Arial, sans-serif" font-size="22" font-weight="700" fill="#f4f1ff">HANDOFF</text>
-  <text x="700" y="82" text-anchor="middle" font-family="'Microsoft YaHei UI', 'PingFang SC', 'Segoe UI', Arial, sans-serif" font-size="13" letter-spacing="1.5" fill="#9d99bd">UI 设计到前端交付</text>
-  <circle cx="700" cy="114" r="5" fill="#22d3ee"><animate attributeName="r" values="4;8;4" dur="2.4s" repeatCount="indefinite"/></circle>
+
+  <g transform="translate(700 92)">
+    <a href="https://fig.zhaokening.ccwu.cc/">
+      <rect width="140" height="34" rx="17" fill="#FFFFFF" fill-opacity=".05" stroke="#FFFFFF" stroke-opacity=".14"/>
+      <text x="70" y="22" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" fill="#D8D5F2">在线体验</text>
+    </a>
+  </g>
+  <g transform="translate(856 92)">
+    <a href="https://github.com/U1s1-king/handoff/releases">
+      <rect width="140" height="34" rx="17" fill="#FFFFFF" fill-opacity=".05" stroke="#FFFFFF" stroke-opacity=".14"/>
+      <text x="70" y="22" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" fill="#D8D5F2">下载 Windows 版</text>
+    </a>
+  </g>
+  <g transform="translate(1012 92)">
+    <a href="https://github.com/U1s1-king/handoff">
+      <rect width="112" height="34" rx="17" fill="#FFFFFF" fill-opacity=".05" stroke="#FFFFFF" stroke-opacity=".14"/>
+      <text x="56" y="22" text-anchor="middle" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" fill="#D8D5F2">GitHub</text>
+    </a>
+  </g>
+
+  <path d="M64 164H1136" stroke="url(#line)" stroke-width="1"/>
+  <circle cx="150" cy="164" r="2" fill="#A78BFA" class="pulse"/>
+  <circle cx="600" cy="164" r="2.4" fill="#67E8F9" class="pulse"/>
+  <circle cx="1040" cy="164" r="2" fill="#6EE7B7" class="pulse"/>
+  <text x="64" y="196" font-family="Inter, 'Segoe UI', sans-serif" font-size="10" fill="#6F6C8C" letter-spacing="2">BUILT FOR DESIGN → CODE · LOCAL-FIRST · OPEN SOURCE (MIT)</text>
+  <text x="1136" y="196" text-anchor="end" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="10" fill="#6F6C8C">先理清事实，再写好代码</text>
 </svg>

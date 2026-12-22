@@ -15,7 +15,7 @@
 
 <br><br>
 
-<img src="assets/icon-256.png" width="96" alt="Handoff icon">
+<img src="assets/icon.svg" width="96" alt="Handoff icon">
 
 # HANDOFF
 
@@ -30,14 +30,14 @@
 
 <sub>QUICK NAVIGATION</sub>
 
-[工具定位](#01--工具定位) · [能提供什么](#02--能提供什么) · [内置交付模板](#03--内置交付模板) · [原型播放与动效](#原型播放与动效) · [技术栈](#技术栈) · [Releases](https://github.com/U1s1-king/handoff/releases) · [在线体验](https://fig.zhaokening.ccwu.cc/)
+[工具定位](#01--工具定位) · [产品设计与理念](#02--产品设计与理念) · [能提供什么](#03--能提供什么) · [内置交付模板](#04--内置交付模板) · [原型播放与动效](#原型播放与动效) · [技术栈](#技术栈) · [Releases](https://github.com/U1s1-king/handoff/releases) · [在线体验](https://fig.zhaokening.ccwu.cc/)
 
 </div>
 
 ---
 
 <div align="center">
-<img src="docs/readme/delivery.svg" width="100%" alt="内置交付模板：全局汇总 + 每页标准 + 多栈提示词">
+<img src="docs/readme/workflow.svg" width="100%" alt="Handoff 工作流：.fig → 解析 → 交付模板 / 原型播放 → 前端与 AI">
 </div>
 
 ## 01 — 工具定位
@@ -63,7 +63,37 @@
 .fig  →  解析  →  全局总览 / 页面标准 / 多栈提示词  →  前端 / AI 编码  →  验收
 ```
 
-## 02 — 能提供什么
+## 02 — 产品设计与理念
+
+<div align="center">
+<img src="docs/readme/philosophy.svg" width="100%" alt="Handoff 产品设计与理念：事实源优先、本地优先、渐进增强、为交付而设计、给人和 AI 共用、一个文件带走">
+</div>
+
+Handoff 的设计出发点很简单：**设计稿不是截图，交付也不该靠猜。**  
+我们不是再做一个 Figma 查看器，而是把 `.fig` 里已经存在的事实——坐标、颜色、字体、组件、文案、交互——整理成前端和 AI 都能直接使用的工作底稿。
+
+### 六个原则
+
+| 原则 | 我们怎么做 |
+| --- | --- |
+| **事实源优先** | 先解析 `.fig` 的节点树与属性，再谈实现。页面尺寸、颜色、字体、文案、交互都以文件里的数据为准；高保真渲染只用来校准视觉，不用来反推结构。 |
+| **本地优先，隐私默认** | 桌面版 exe 全程离线；在线版在浏览器内存里解析，`.fig` 不上传、不需要账号。交付文件往往还没公开，这是底线。 |
+| **渐进增强，而不是单一方案** | 近似渲染保证「快、可编辑、可定位图层」；OpenPencil 高保真按需提供「像」。两者互补，按钮随时可切换。 |
+| **为交付而设计** | 输出的不是一堆零散 JSON，而是「全局总览 + 每页页面标准 + 4 套技术栈提示词 + 动效 / 验收清单」，让前端、设计和 AI 拿到同一份上下文。 |
+| **给人和 AI 共用** | Markdown 给人读，JSON 给程序读，提示词给 AI 用。同一份事实源，不止服务一个角色。 |
+| **一个文件带走** | `预览.html` 负责静态总览，`原型播放.html` 负责点击跳转；图片与交互都内嵌在一个 HTML 里，离线双击即可给客户预演。 |
+
+### 设计上的三个取舍
+
+1. **能读文件就不猜测**：`.fig` 里的真实 Prototype 交互永远优先于启发式推断。
+2. **能离线就不联网**：解析、导出、原型播放都可在本机完成；在线版只是同一套代码在浏览器里的另一种包装。
+3. **自动化必须可解释**：设计稿没有 Prototype 时，工具会按画板标题、按钮/导航文案、列表行等规则推断跳转，但会明确标注「自动推断」，不会把猜测伪装成设计稿配置；找不到目标就不乱猜。
+
+## 03 — 能提供什么
+
+<div align="center">
+<img src="docs/readme/features.svg" width="100%" alt="Handoff 功能总览：设计标准、页面与画布、高保真预览、内置编辑器、交付模板、原型播放、自动推断原型、单文件播放">
+</div>
 
 | 能力 | 你得到什么 |
 | --- | --- |
@@ -74,21 +104,16 @@
 | **原型播放** | 点击 / 悬停 / 按下 / 拖拽 / 延时 / 键盘等触发器；跳转 / 叠加层 / 返回 / URL / 滚动等动作；溶解 / 淡入淡出 / 滑入滑出 / 移入移出 / 推入等转场；真实几何热区、限高视口滚动；无交互自动幻灯片播放 |
 | **内置编辑器** | 直接在界面里改文字 / 颜色 / 字号 / 圆角 / 透明度 / 位置，实时预览，可导出修改后的 HTML 与修改记录 |
 | **交付模板** | 全局总览 + 全局提示词 + 每页标准 + 4 套技术栈提示词，含页面文案、颜色、字体、组件、交互、动效清单与验收清单 |
-| **单文件原型播放 HTML** | 导出 `原型播放.html`：所有画板合并成一个离线文件，图片 / 截图内嵌，点击热区切换画板 / 打开叠加层 / 返回；**设计稿没有配置原型交互时，会按画板标题与按钮文案自动推断基础跳转**；带流程切换、画板下拉与返回/重播，可直接双击发送给客户预览 |
-| **一键导出** | `提炼.md`、`交付模板/`、结构化 JSON、节点树、图片、可双击打开的离线 `预览.html`、截图总览；默认写到用户「文档\Handoff\解析结果」，可在界面自定义并记住 |
+| **自动推断原型** | 当 `.fig` 里完全没有配置 Prototype 时，按画板标题、侧边栏 / 面包屑 / 按钮文案、列表行自动补基础跳转，并标注「自动推断」；真实 Prototype 配置永远优先，不会覆盖 |
+| **单文件原型播放 HTML** | 导出 `原型播放.html`：所有画板合并成一个离线文件，图片 / 截图内嵌，点击热区切换画板 / 打开叠加层 / 返回；带流程切换、画板下拉与返回/重播，可直接双击发送给客户预览 |
+| **一键导出** | `提炼.md`、`交付模板/`、结构化 JSON、节点树、图片、静态总览 `预览.html`、可交互 `原型播放.html`、截图总览；默认写到用户「文档\Handoff\解析结果」，受权限限制时自动回退到可写目录，可在界面自定义并记住 |
 | **两种形态** | 桌面单文件 exe（离线、圆角无边框 WebView2、无需 Node / Figma）+ 纯浏览器在线版（`.fig` 只在内存解析，不上传） |
 
+## 04 — 内置交付模板
+
 <div align="center">
-
-<img src="docs/screenshots/13-player-flow.gif" width="300" alt="原型播放动效：Start → Signup-1 → Signup-2">
-
-<br>
-
-<sub>真实桌面播放器：Start → Signup-1 → Signup-2（高保真画面 + 转场 + 几何热区）</sub>
-
+<img src="docs/readme/delivery.svg" width="100%" alt="内置交付模板：全局汇总 + 每页标准 + 多栈提示词">
 </div>
-
-## 03 — 内置交付模板
 
 内置模板库在 [handoff.js](src/lib/handoff.js)，会把一份 `.fig` 拆成 **全局 + 每页 + 多技术栈** 的交付包：
 
@@ -203,6 +228,7 @@
 - 桌面 exe **不需要安装 Node**、不需要管理员权限；首次运行自动解压内部运行时
 - 在线版与桌面版共享同一份解码/分析/渲染源码，行为一致
 - 高保真渲染来自 OpenPencil（MIT），桌面版内置、按需渲染、可下载 PNG / SVG
+- 没有配置 Prototype 的设计稿也会按标题 / 文案自动推断基础跳转，并明确标注「自动推断」
 
 ## 架构与数据流
 
@@ -218,7 +244,7 @@
   ├─ analyze.js     提炼设计标准             ├─ analyze.js
   ├─ render.js      近似渲染                 ├─ render.js
   ├─ OpenPencil 子进程：高保真 PNG / SVG     └─ 导出 zip（fflate，纯浏览器）
-  └─ 导出：文件 / 预览.html / JSON
+  └─ 导出：文件 / 预览.html / 原型播放.html / JSON
 ```
 
 数据流：
@@ -226,7 +252,7 @@
 1. 拖入 `.fig` → 解 ZIP → `canvas.fig`（fig-kiwi）→ Kiwi 解码 → 节点树 + 图片 + 缩略图
 2. 建索引（父级 / 画板归属、`transform` 逐层累乘绝对坐标、组件实例展开）
 3. 分析器提取设计标准 / 组件清单 / 页面 / 图片引用关系
-4. 界面展示 + 导出 `提炼.md`、JSON、`预览.html`、图片等
+4. 界面展示 + 导出 `提炼.md`、JSON、`预览.html`、`原型播放.html`、图片等
 5. 高保真预览：服务端调用 `node.exe op-cli.mjs export <source.fig> --node <id> -f png|svg -o <cache>`，结果缓存到 `.runtime/op-cache/`
 6. 编辑器：在近似渲染的 iframe DOM 上点选 / 修改，可导出修改后的 HTML 与 `编辑覆盖.json`
 
@@ -245,16 +271,6 @@
 - 浏览器要求：Chrome / Edge 等现代浏览器（用了 `DecompressionStream`/Canvas/WebAssembly 级别的 API）
 
 不想用在线版就用下面的单文件 exe，功能一致且完全离线。
-
-![概览](docs/screenshots/01-overview.png)
-
-![页面预览](docs/screenshots/05-saint-preview.png)
-
-![内置编辑器](docs/screenshots/10-editor.png)
-
-![无边框窗口](docs/screenshots/11-shell.png)
-
-![OpenPencil 高保真预览](docs/screenshots/12-hq-preview.png)
 
 ---
 
@@ -349,6 +365,10 @@ node src/server.js "D:\某文件.fig"   # 启动时直接解析
 
 ## 原型播放与动效
 
+<div align="center">
+<img src="docs/readme/playback.svg" width="100%" alt="Handoff 单文件原型播放：点击热区切换页面、自动推断原型、离线可用">
+</div>
+
 播放器既按 `.fig` 原型配置播放，也把「可实现的动效」写进交付提示词：
 
 | 能力 | 内容 |
@@ -380,7 +400,7 @@ npm run build
 # 等价于 node scripts/build.js
 ```
 
-产物：`dist\Handoff.exe`（约 54 MB，单文件，内含 Node 运行时 + 前端资源 + 内置图标）。
+产物：`dist\Handoff.exe`（约 49 MB，单文件，内含 Node 运行时 + 前端资源 + 内置图标）。
 
 打包原理（不需要联网、不需要 npm install）：
 
@@ -520,7 +540,7 @@ handoff/
 │  └─ web-libs/                  fflate + fzstd（浏览器版用，MIT）
 ├─ test/smoke.js                 冒烟测试（npm test）
 ├─ web-dist/                     在线版构建产物（gitignore）
-├─ docs/screenshots/             界面截图
+├─ docs/readme/                  动效 SVG：hero / workflow / features / philosophy / playback / delivery / divider / footer
 ├─ 生成exe.cmd / 安装到开始菜单.cmd / 卸载.cmd
 ├─ 启动工作台(开发模式).cmd / 命令行解析.cmd
 └─ package.json
