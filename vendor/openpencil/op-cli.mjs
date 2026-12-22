@@ -7144,7 +7144,8 @@ var init_canvaskit2 = __esm({
     init_served();
     instance = null;
     EXPLAIN_TIMEOUT_MS = 5e3;
-    locator = (file) => IS_BROWSER ? `/${file}` : new URL(file, import.meta.resolve("@open-pencil/canvaskit")).href;
+    /* Handoff patch: 直接从 op 目录读取 canvaskit.wasm，不再依赖 node_modules/@open-pencil/canvaskit */
+    locator = (file) => IS_BROWSER ? `/${file}` : new URL(file, import.meta.url).href;
   }
 });
 
@@ -13935,8 +13936,8 @@ var init_bundled = __esm({
           /* @vite-ignore */
           "node:fs/promises"
         );
-        const packageJSONURL = import.meta.resolve("@open-pencil/core/package.json");
-        const buf = await readFile4(new URL(`assets${url}`, packageJSONURL));
+        /* Handoff patch: 直接从 op/assets 读取内置字体，不再依赖 node_modules/@open-pencil/core */
+        const buf = await readFile4(new URL(`assets${url}`, import.meta.url));
         return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
       }
     };
@@ -83868,6 +83869,22 @@ var init_keycap2 = __esm({
 function resolveParagraphLayoutWidth(node3, maxWidth) {
   if (maxWidth !== void 0) return maxWidth;
   if (node3.textAutoResize === "WIDTH_AND_HEIGHT") return autoWidthWrapWidth(node3) ?? 1e6;
+  /* Handoff patch: Figma 里单行固定文本框（例如标题「阅卷」）在 OpenPencil 的
+     后备字体下可能因字宽略大而多折一行，导致标题变成两行并与下方文案重叠。
+     对这种「没有显式换行、盒子高度只有一行、且左对齐」的文本按不换行布局。 */
+  if (node3 && node3.text && !/[\r\n]/.test(node3.text) && (!node3.textAutoResize || node3.textAutoResize === "NONE")
+      && (!node3.textAlignHorizontal || node3.textAlignHorizontal === "LEFT")) {
+    var hh = Number(node3.height != null ? node3.height : (node3.size && node3.size.y));
+    var ff = Number(node3.fontSize) || 14;
+    var lhRaw = node3.lineHeight;
+    var lhPx = ff * 1.4;
+    if (typeof lhRaw === "number") lhPx = lhRaw;
+    else if (lhRaw && typeof lhRaw === "object") {
+      var lv = Number(lhRaw.value) || 0;
+      lhPx = lhRaw.unit === "PERCENT" ? lv / 100 * ff : lv;
+    }
+    if (hh > 0 && hh <= lhPx * 1.6 + 2) return 1e6;
+  }
   return node3.width || 1e6;
 }
 function buildTruncateOpts(node3) {

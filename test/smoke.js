@@ -56,6 +56,16 @@ ok('模块加载（含 vendor/kiwi-schema）', () => {
   assert.ok(analyzeLib.analyze, 'analyze 应导出 analyze');
 });
 
+ok('OpenPencil 单行文本补丁与渲染依赖', () => {
+  const opDir = path.join(ROOT, 'vendor', 'openpencil');
+  const opCli = fs.readFileSync(path.join(opDir, 'op-cli.mjs'), 'utf8');
+  assert.ok(opCli.includes('Handoff patch: Figma 里单行固定文本框'), 'op-cli.mjs 应包含单行文本防折行补丁');
+  assert.ok(opCli.includes('直接从 op 目录读取 canvaskit.wasm'), 'op-cli.mjs 应使用本地 canvaskit.wasm');
+  assert.ok(opCli.includes('直接从 op/assets 读取内置字体'), 'op-cli.mjs 应使用本地 assets 字体');
+  assert.ok(fs.existsSync(path.join(opDir, 'node_modules', 'css-tree', 'package.json')), '应随仓库携带 css-tree 依赖');
+  assert.ok(fs.existsSync(path.join(opDir, 'assets')), '应包含内置字体 assets');
+});
+
 const sample = findSample();
 if (!sample) {
   console.log('  - 没找到示例 .fig，跳过解码相关用例（可设置 FIG_TEST_FILE 指定）');
