@@ -13,6 +13,7 @@
 'use strict';
 
 const core = require('./fig-core');
+const mobileLib = require('./mobile.js');
 const gk = core.gk;
 
 /* ---------- 小工具 ---------- */
@@ -843,6 +844,10 @@ function analyze(doc) {
     } catch (e) { /* 自动推断失败不影响解析 */ }
   }
 
+  /* 移动端适配审计：DPI / 栅格 / 48dp 热区 / WCAG 对比度（只审计，不改稿） */
+  let mobile = null;
+  try { mobile = mobileLib.buildMobileSpec(doc, pages, prototype); } catch (e) { mobile = { applicable: false, reason: '移动端审计失败：' + e.message }; }
+
   /* ===== 5. 概览 ===== */
   const thumbSize = doc.meta && doc.meta.client_meta && doc.meta.client_meta.thumbnail_size;
   const bg = doc.meta && doc.meta.client_meta && doc.meta.client_meta.background_color;
@@ -867,10 +872,11 @@ function analyze(doc) {
     prototypeInteractions: prototype.total,
     prototypeFlows: prototype.starts.length,
     prototypeInferred: !!prototype.inferred,
+    mobile: !!(mobile && mobile.applicable),
     hasThumbnail: !!doc.thumbnail
   };
 
-  return { info, tokens, components, componentFolders, pages, assets, prototype };
+  return { info, tokens, components, componentFolders, pages, assets, prototype, mobile };
 }
 
 /* ---------- 导出 Markdown ---------- */

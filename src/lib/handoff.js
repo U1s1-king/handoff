@@ -13,6 +13,7 @@
 
 const core = require('./fig-core');
 const gk = core.gk;
+const mobileLib = require('./mobile.js');
 
 /* ---------------- 提示词模板（多种技术栈） ---------------- */
 const PROMPT_VARIANTS = [
@@ -570,6 +571,9 @@ function buildHandoff(doc, analysis) {
   }
   add({ name: '交付模板/00-全局交付总览.md', content: globals.overview }, 'overview', '', '全局交付总览');
   add({ name: '交付模板/00-全局实现提示词.md', content: globals.globalPrompt }, 'prompt-global', '', '全局实现提示词');
+  if (analysis.mobile && analysis.mobile.applicable) {
+    add({ name: '交付模板/00-移动端适配规范.md', content: mobileLib.mobileMarkdown(doc, analysis, analysis.mobile) }, 'mobile', '', '移动端适配规范');
+  }
   const indexRows = built.map(b => {
     const promptLinks = b.files.filter(f => f.kind === 'prompt').map(f => '[' + (f.title || '') + '](' + b.folder + '/' + f.name.split('/').pop() + ')').join(' · ');
     return '| ' + mdCell(b.page) + ' | ' + b.count + ' | [`' + b.folder + '/页面标准.md`](' + b.folder + '/页面标准.md) | ' + promptLinks + ' |';

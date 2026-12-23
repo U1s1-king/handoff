@@ -72,6 +72,7 @@ if (!sample) {
 } else {
   console.log('  示例：' + sample + '  (' + (fs.statSync(sample).size / 1048576).toFixed(1) + ' MB)');
   let doc = null;
+  let analysis = null;
   ok('解码 .fig', () => {
     doc = core.decodeFile(sample);
     assert.ok(doc.ordered.length > 10, '节点数应大于 10');
@@ -81,6 +82,7 @@ if (!sample) {
   });
   ok('提炼设计标准 / 组件 / 页面 / 资源', () => {
     const a = analyzeLib.analyze(doc);
+    analysis = a;
     assert.ok(a.tokens.topColors.length > 0, '应有颜色');
     assert.ok(a.tokens.typography.length >= 0);
     assert.ok(a.components.length >= 0);
@@ -111,6 +113,18 @@ if (!sample) {
     if (!vec) return;
     const paths = sp.vectorPaths(doc, vec);
     assert.ok(paths.fill.length + paths.stroke.length > 0, '矢量节点应解出路径');
+  });
+  ok('移动端适配审计 / Markdown', () => {
+    const mobileLib = require(path.join(ROOT, 'src/lib/mobile.js'));
+    assert.ok(analysis && analysis.mobile, 'analysis 应包含 mobile 审计结果');
+    assert.ok(typeof analysis.mobile.applicable === 'boolean');
+    if (analysis.mobile.applicable) {
+      assert.ok(Array.isArray(analysis.mobile.touch.failures), '应输出触控热区不达标清单');
+      assert.ok(Array.isArray(analysis.mobile.contrast.failures), '应输出对比度不达标清单');
+      assert.ok(analysis.mobile.grid && analysis.mobile.grid.baseline.columns === 4, '应输出 360dp 4 列栅格基准');
+      const md = mobileLib.mobileMarkdown(doc, analysis, analysis.mobile);
+      assert.ok(md.includes('DPI 基准与倍率切图') && md.includes('48dp 触控热区'), '移动端 Markdown 应包含 DPI 与触控热区章节');
+    }
   });
 }
 

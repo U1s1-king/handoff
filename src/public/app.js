@@ -873,6 +873,47 @@ function renderTokens() {
     '<button class="btn tiny ghost" data-act="copy-css">复制 CSS 变量</button>' +
     '<button class="btn tiny ghost" data-act="copy-json">复制 JSON</button></div>';
 
+  const mob = state.data.mobile;
+  if (mob && mob.applicable) {
+    const tf = mob.touch, cf = mob.contrast, dg = mob.dpi, gr = mob.grid;
+    const stat = (label, value, note, color) =>
+      '<div class="panel" style="padding:12px 14px;min-width:210px;flex:1 1 210px">' +
+        '<div class="dim" style="font-size:11px;letter-spacing:.4px;margin-bottom:6px">' + esc(label) + '</div>' +
+        '<div style="font-size:14px;font-weight:700;color:' + color + ';margin-bottom:4px">' + esc(value) + '</div>' +
+        '<div class="dim" style="font-size:11.5px;line-height:1.55">' + esc(note) + '</div>' +
+      '</div>';
+    html += sectionHead('移动端适配', 'DPI 倍率 / 360dp 栅格 / 48dp 触控热区 / 文字对比度 · 完整清单见「原始数据 → 移动端适配.md / .json」');
+    html += '<div class="panel" style="padding:14px 16px;margin-bottom:18px">';
+    html += '<div class="row" style="gap:12px;flex-wrap:wrap;align-items:stretch">' +
+      stat('DPI 基准', 'mdpi 160 · 1x → xxxhdpi 640 · 4x', '位图 ' + dg.images + ' 张 · 图标组件 ' + dg.iconComponents + ' 个 · 矢量节点 ' + dg.vectorNodes + ' 个', '#67E8F9') +
+      stat('响应式栅格', '360dp · 4 列 / 16dp 边距 / 8dp 间距', gr.detected ? gr.detected.note + ' 每张卡片跨 2 列' : '未检测到成对卡片；建议采用 360dp 基准栅格', '#A78BFA') +
+      stat('48dp 触控热区', tf.checked + ' 个交互 · ' + tf.fail + ' 个不达标', '通过 ' + tf.pass + ' 个' + (tf.failures[0] ? '；最小 ' + tf.failures[0].minSide + 'dp' : '；全部达标'), tf.fail ? '#F472B6' : '#34D399') +
+      stat('文字对比度', cf.checked + ' 个文本 · ' + cf.failBelow45 + ' 个 < 4.5:1', 'WCAG AA 不达标 ' + cf.failAA + ' 个（普通 4.5:1 / 大字号 3:1）', cf.failBelow45 ? '#F472B6' : '#34D399') +
+      '</div>';
+    if (tf.failures.length) {
+      html += '<div style="margin-top:14px"><div class="dim" style="font-size:11.5px;margin-bottom:7px">触控热区不达标（前 ' + Math.min(8, tf.failures.length) + ' 项，共 ' + tf.failures.length + ' 项）</div><div class="row" style="flex-wrap:wrap;gap:6px">';
+      for (const f of tf.failures.slice(0, 8)) {
+        html += '<span class="pill" style="border-color:#F472B655">' + esc(f.label || f.nodeName || f.nodeId) + ' · ' + Math.round(f.w) + '×' + Math.round(f.h) + 'dp</span>';
+      }
+      html += '</div></div>';
+    }
+    if (cf.failures.length) {
+      html += '<div style="margin-top:14px"><div class="dim" style="font-size:11.5px;margin-bottom:7px">文字对比度问题（按对比度升序，完整清单见 Markdown）</div>';
+      for (const c of cf.failures.slice(0, 5)) {
+        html += '<div class="row" style="gap:8px;align-items:center;margin:5px 0;flex-wrap:wrap">' +
+          '<span class="shadow-demo" style="width:16px;height:16px;border-radius:4px;background:' + c.foreground + '"></span>' +
+          '<span class="shadow-demo" style="width:16px;height:16px;border-radius:4px;background:' + c.background + ';border:1px solid #ffffff22"></span>' +
+          '<span class="mono" style="font-size:11px">' + esc(c.foreground) + ' on ' + esc(c.background) + '</span>' +
+          '<span class="pill">' + c.ratio + ':1</span>' +
+          '<span class="dim" style="font-size:11px">' + c.count + ' 处 · 声明 ' + esc(c.declaredForeground) + ' @' + Math.round((c.opacity == null ? 1 : c.opacity) * 100) + '% · 建议 ' + esc(c.suggestion) + '</span>' +
+          '</div>';
+      }
+      html += '</div>';
+    }
+    html += '<div class="dim" style="font-size:11.5px;margin-top:12px">整改建议：触控热区用透明 padding 扩到 ≥48×48dp；浅色文字按建议色或把透明度调到 100%；图标优先 VectorDrawable / SVG，需要位图时按密度矩阵导出。</div>';
+    html += '</div>';
+  }
+
   if (t.namedColors.length) {
     const items = [];
     for (const c of t.namedColors) for (const v of c.colors) items.push({ name: c.name, value: v });
@@ -1099,6 +1140,8 @@ function renderAssets() {
 /* ===== 原始数据 ===== */
 const RAW_FILES = [
   ['原型播放.html', '单文件可交互原型：点击热区切换画板 / 叠加层 / 返回；未配置原型时自动推断跳转（离线双击可用）'],
+  ['移动端适配.md', '移动端适配规范：DPI 倍率切图 / 360dp 栅格 / 48dp 触控热区 / 文字对比度审计'],
+  ['移动端适配.json', '移动端适配审计结构化数据（热区 / 对比度 / 图标切图矩阵）'],
   ['提炼.md', '设计标准 / 组件 / 页面 / 资源，一页看完'],
   ['report.md', '解析概览与产物说明'],
   ['outline.txt', '完整节点树（含绝对坐标）'],
@@ -1110,6 +1153,7 @@ const RAW_FILES = [
   ['schema.txt', '从 .fig 里提取的 Kiwi Schema 定义']
 ];
 function renderRaw() {
+  const mobileOk = !!(state.data && state.data.mobile && state.data.mobile.applicable);
   let html = '<div class="toolbar"><b style="font-size:15px">原始数据</b><span class="count">这些文件在导出后可离线查看</span>' +
     '<span class="grow"></span><button class="btn tiny ghost" data-act="export">导出全部</button></div>' +
     '<div class="count" style="margin:-4px 0 12px;color:#9a9aa6;font-size:12px;line-height:1.7">' +
@@ -1119,6 +1163,7 @@ function renderRaw() {
     (LOCAL ? '' : ' <button class="btn tiny ghost" data-act="open-downloads" style="margin-left:4px">打开下载目录</button>') +
     '</div><div class="raw-grid">';
   for (const [name, desc] of RAW_FILES) {
+    if (/^移动端适配\./.test(name) && !mobileOk) continue;
     html += '<div class="raw-card"><b>' + name + '</b><span>' + desc + '</span><div class="row">' +
       '<button class="btn tiny" data-view-file="' + name + '">查看</button>' +
       (name === '原型播放.html' ? '<a class="btn tiny" style="text-decoration:none" target="_blank" rel="noopener" href="' + (LOCAL ? LOCAL.fileHtmlUrl(name) : jobBase() + '/file?name=' + encodeURIComponent(name)) + '">打开播放</a>' : '') +
@@ -1132,11 +1177,13 @@ function renderRaw() {
       const label = f.kind === 'index' ? '交付模板索引'
         : (f.kind === 'overview' ? '全局交付总览'
           : (f.kind === 'prompt-global' ? '全局实现提示词'
-            : ((f.page || '') + ' · ' + (f.title || (f.kind === 'prompt' ? '实现提示词' : '页面标准')))));
+            : (f.kind === 'mobile' ? '移动端适配规范'
+              : ((f.page || '') + ' · ' + (f.title || (f.kind === 'prompt' ? '实现提示词' : '页面标准'))))));
       const desc = f.kind === 'index' ? '所有交付文件索引'
         : (f.kind === 'overview' ? '全局设计标准 / 页面 / 组件 / 流程 / 模板矩阵'
           : (f.kind === 'prompt-global' ? '整份稿子的实施顺序与动效原则'
-            : (f.kind === 'prompt' ? f.name.split('/').pop() : '页面交付标准')));
+            : (f.kind === 'mobile' ? 'DPI 倍率 / 栅格 / 48dp 热区 / 对比度审计'
+              : (f.kind === 'prompt' ? f.name.split('/').pop() : '页面交付标准'))));
       html += '<div class="raw-card"><b>' + esc(label) + '</b><span>' + esc(desc) + '</span><div class="row">' +
         '<button class="btn tiny" data-view-file="' + esc(f.name) + '">查看</button>' +
         '<a class="btn tiny ghost" style="text-decoration:none" href="' + (LOCAL ? LOCAL.fileDownloadUrl(f.name) : jobBase() + '/file?name=' + encodeURIComponent(f.name)) + '" download="' + esc(f.name.split('/').pop()) + '">下载</a></div></div>';
