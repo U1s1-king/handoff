@@ -176,7 +176,7 @@ code { font-family: "Cascadia Code", Consolas, monospace; background: #ffffff10;
 .bar-row { display: grid; grid-template-columns: 150px 1fr 52px; align-items: center; gap: 10px; font-size: 12px; }
 .bar-row .t { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .bar-track { height: 6px; border-radius: 4px; background: #ffffff0a; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6d3ef0, #a78bfa); }
+.bar-fill { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6d3ef0, #a78bfa); }
 .bar-row .v { color: var(--dim); text-align: right; }
 
 /* ---------- 工具栏 ---------- */
@@ -700,4 +700,236 @@ html[data-theme="dark"] .spec-narrative { color: #d9d7ea; }
 .spec-narrative { color: #d9d7ea; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+/* ============================================================
+   v2.7.0 弥散光晕 / 发光 3D 视觉层
+   目标：在不影响信息密度的前提下，给页面增加空气感与空间纵深
+   ============================================================ */
+:root {
+  --glow-a: rgba(124, 92, 255, .30);
+  --glow-b: rgba(34, 211, 238, .20);
+  --glow-card: rgba(124, 92, 255, .22);
+}
+html[data-theme="light"] {
+  --glow-a: rgba(70, 95, 255, .15);
+  --glow-b: rgba(6, 174, 212, .12);
+  --glow-card: rgba(70, 95, 255, .14);
+}
+html[data-theme="dark"] {
+  --glow-a: rgba(124, 92, 255, .34);
+  --glow-b: rgba(34, 211, 238, .24);
+  --glow-card: rgba(124, 92, 255, .26);
+}
+
+/* 弥散光晕：内容区多层极光缓慢呼吸 */
+.content {
+  background-size: 140% 140%, 120% 120%, 130% 130%, auto;
+  animation: auroraShift 32s ease-in-out infinite alternate;
+}
+@keyframes auroraShift {
+  0% { background-position: 0% 0%, 100% 30%, 50% 100%, 0 0; }
+  50% { background-position: 12% 8%, 86% 48%, 38% 86%, 0 0; }
+  100% { background-position: 4% 14%, 92% 22%, 60% 100%, 0 0; }
+}
+html[data-theme="light"] {
+  --content-bg:
+    radial-gradient(560px 380px at 86% 4%, rgba(70, 95, 255, .11), transparent 70%),
+    radial-gradient(480px 360px at 4% 58%, rgba(122, 90, 248, .09), transparent 72%),
+    radial-gradient(440px 320px at 60% 100%, rgba(6, 174, 212, .08), transparent 72%),
+    #f5f7fb;
+}
+html[data-theme="dark"] {
+  --content-bg:
+    radial-gradient(560px 380px at 86% 4%, rgba(124, 92, 255, .22), transparent 70%),
+    radial-gradient(480px 360px at 4% 58%, rgba(34, 211, 238, .12), transparent 72%),
+    radial-gradient(440px 320px at 60% 100%, rgba(244, 114, 182, .09), transparent 72%),
+    #0b0b0e;
+}
+
+/* 发光 3D 球体：概览 Hero 右侧的氛围装饰 */
+.hero-orbs {
+  position: absolute;
+  right: 16px;
+  top: -64px;
+  width: 340px;
+  height: 300px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .95;
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+}
+.orb-a {
+  width: 152px; height: 152px; right: 92px; top: 76px;
+  background:
+    radial-gradient(circle at 31% 26%, rgba(255,255,255,.96) 0%, rgba(224,231,255,.92) 8%, rgba(165,180,252,.78) 20%, rgba(99,102,241,.95) 48%, rgba(49,46,129,.98) 78%, rgba(15,16,40,1) 100%);
+  box-shadow:
+    inset -22px -26px 40px rgba(2, 6, 23, .55),
+    inset 14px 16px 26px rgba(255, 255, 255, .34),
+    0 0 54px var(--glow-a),
+    0 0 120px var(--glow-b);
+  animation: orbFloat 8s ease-in-out infinite;
+}
+.orb-b {
+  width: 78px; height: 78px; right: 34px; top: 180px;
+  background:
+    radial-gradient(circle at 30% 25%, #ffffff 0%, #cffafe 10%, #67e8f9 30%, #22d3ee 52%, #155e75 82%, #082f49 100%);
+  box-shadow:
+    inset -10px -12px 20px rgba(2, 6, 23, .42),
+    0 0 34px var(--glow-b),
+    0 0 90px rgba(34, 211, 238, .28);
+  animation: orbFloat 10s ease-in-out infinite reverse;
+}
+.orb-c {
+  width: 38px; height: 38px; right: 62px; top: 54px;
+  background: radial-gradient(circle at 30% 24%, #fff 0%, #fbcfe8 16%, #f472b6 50%, #be185d 84%, #500724 100%);
+  box-shadow: 0 0 24px rgba(244, 114, 182, .45);
+  animation: orbFloat 6s ease-in-out infinite;
+}
+.orb-ring {
+  position: absolute;
+  width: 238px; height: 96px;
+  right: 44px; top: 118px;
+  border: 1.5px solid rgba(165, 180, 252, .55);
+  border-right-color: rgba(103, 232, 249, .75);
+  border-radius: 50%;
+  transform: rotate(-22deg);
+  box-shadow: 0 0 24px rgba(124, 92, 255, .18), inset 0 0 22px rgba(103, 232, 249, .08);
+  animation: ringShift 12s ease-in-out infinite alternate;
+}
+.orb-ring::after {
+  content: "";
+  position: absolute;
+  right: 16px; top: 12px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #a5f3fc;
+  box-shadow: 0 0 16px #22d3ee, 0 0 34px rgba(34, 211, 238, .7);
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -12px, 0) rotate(3deg); }
+}
+@keyframes ringShift {
+  0% { transform: rotate(-22deg) translateY(0); opacity: .85; }
+  100% { transform: rotate(-14deg) translateY(-8px); opacity: 1; }
+}
+
+/* 3D 发光 Logo */
+.logo {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .42),
+    inset 0 -10px 18px rgba(2, 6, 23, .28),
+    0 8px 22px rgba(99, 102, 241, .38),
+    0 0 0 1px rgba(255, 255, 255, .12);
+}
+.logo::before {
+  content: "";
+  position: absolute; left: -30%; top: -55%;
+  width: 150%; height: 90%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.55), transparent 68%);
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+.logo::after {
+  content: "";
+  position: absolute; right: -18px; bottom: -20px;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(34, 211, 238, .5);
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+/* 统计卡片：角落弥散光 + 轻微悬浮 */
+.stat {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(130px 90px at 100% 0%, var(--glow-card), transparent 70%),
+    var(--panel);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.stat > * { position: relative; z-index: 1; }
+.stat::after {
+  content: "";
+  position: absolute; right: -28px; top: -36px;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, var(--glow-a), transparent 68%);
+  filter: blur(8px);
+  pointer-events: none;
+}
+.stat:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  box-shadow: 0 12px 30px rgba(16, 24, 40, .08), 0 0 26px var(--glow-card);
+}
+html[data-theme="dark"] .stat:hover { box-shadow: 0 12px 34px rgba(0, 0, 0, .45), 0 0 28px var(--glow-card); }
+
+/* 页面卡片、功能卡片轻微发光 */
+.page-card, .feature {
+  position: relative;
+  overflow: hidden;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.page-card::before, .feature::before {
+  content: "";
+  position: absolute; inset: auto -30% -70% auto;
+  width: 220px; height: 160px; border-radius: 50%;
+  background: radial-gradient(circle, var(--glow-card), transparent 68%);
+  filter: blur(14px);
+  pointer-events: none;
+}
+.page-card:hover, .feature:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  box-shadow: 0 10px 28px rgba(16, 24, 40, .07);
+}
+html[data-theme="dark"] .page-card:hover, html[data-theme="dark"] .feature:hover {
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .4), 0 0 26px var(--glow-card);
+}
+
+/* 拖拽区：弥散光球 + 顶部高光 */
+.dropzone::before {
+  content: "";
+  position: absolute; right: 8%; top: -80px;
+  width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, rgba(255,255,255,.28), rgba(99,102,241,.45) 34%, rgba(34,211,238,.25) 58%, transparent 72%);
+  filter: blur(8px);
+  pointer-events: none;
+  opacity: .85;
+}
+html[data-theme="light"] .dropzone::before {
+  background: radial-gradient(circle at 42% 38%, rgba(255,255,255,.8), rgba(70,95,255,.24) 38%, rgba(6,174,212,.16) 62%, transparent 74%);
+  opacity: .9;
+}
+.dropzone > * { position: relative; z-index: 1; }
+
+/* 主按钮：微光扫过 */
+.btn.primary { position: relative; overflow: hidden; }
+.btn.primary::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.28) 48%, transparent 66%);
+  transform: translateX(-120%);
+  transition: transform .7s ease;
+  pointer-events: none;
+}
+.btn.primary:hover::after { transform: translateX(120%); }
+
+/* 主题按钮的发光小点 */
+.theme-btn::before {
+  content: "";
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  margin-right: 1px;
+}
+
+@media (max-width: 1080px) {
+  .hero-orbs { display: none; }
 }

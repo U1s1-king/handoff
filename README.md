@@ -24,7 +24,7 @@
 把 Figma 本地保存的 **`.fig`** 拖进界面，一键得到设计标准、页面 / 画板 / 组件 / 文案、高保真预览、原型播放，以及可直接开工的「全局总览 + 每页标准 + 多栈提示词」交付包。
 
 <a href="https://fig.zhaokening.ccwu.cc/"><img src="https://img.shields.io/badge/ENTER_HANDOFF-fig.zhaokening.ccwu.cc-7C5CFF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open online app"></a>
-<a href="https://github.com/U1s1-king/handoff/releases"><img src="https://img.shields.io/badge/DOWNLOAD_WINDOWS-v2.6.0-1ED760?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+<a href="https://github.com/U1s1-king/handoff/releases"><img src="https://img.shields.io/badge/DOWNLOAD_WINDOWS-v2.7.0-1ED760?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
 
 <br>
 
@@ -108,7 +108,7 @@ Handoff 的设计出发点很简单：**设计稿不是截图，交付也不该�
 | **单文件原型播放 HTML** | 导出 `原型播放.html`：所有画板合并成一个离线文件，图片 / 截图内嵌，点击热区切换画板 / 打开叠加层 / 返回；带流程切换、画板下拉与返回/重播，可直接双击发送给客户预览 |
 | **移动端适配审计** | 针对工单四项输出 `移动端适配.md` / `.json`：DPI 基准与 mdpi→xxxhdpi 图标切图矩阵、360dp 响应式栅格、基于真实原型几何的 48dp 触控热区审计、WCAG AA 文字对比度审计（含建议修改色与透明度） |
 | **页面规范 / 设计语言** | 新增「页面规范」标签页：逐页输出设备类型、DPI 目标尺寸、栅格与内容宽度、排版规格（px/dp、行高比、字距）、色彩系统（背景 / 正文 / 强调色候选 / 高频色）、组件与圆角阴影、交互与可达性、设计语言讲述稿；同步写入 `交付模板/00-页面规范与设计语言.md` 和每页 `页面标准.md` |
-| **双主题视觉升级** | 参考 TailAdmin / Cruip SaaS 的浅色信息层级与留白，以及 Futuristic UI Kit 的深空霓虹质感：一键切换「浅色 SaaS」/「深色 Futuristic」主题，偏好自动记忆；浅色主题用于日常交付与演示，深色主题用于设计评审与大屏展示 |
+| **双主题视觉升级** | 参考 TailAdmin / Cruip SaaS 的浅色信息层级与留白，以及 Futuristic UI Kit 的深空霓虹质感：一键切换「浅色 SaaS」/「深色 Futuristic」主题，偏好自动记忆；新增弥散极光背景、发光 3D 球体与轨道、3D 玻璃 Logo、卡片角落光晕、主按钮流光等光感层 |
 | **一键导出** | `提炼.md`、`交付模板/`、结构化 JSON、节点树、图片、静态总览 `预览.html`、可交互 `原型播放.html`、截图总览；默认写到用户「文档\Handoff\解析结果」，受权限限制时自动回退到可写目录，可在界面自定义并记住 |
 | **两种形态** | 桌面单文件 exe（离线、圆角无边框 WebView2、无需 Node / Figma）+ 纯浏览器在线版（`.fig` 只在内存解析，不上传） |
 
@@ -202,7 +202,7 @@ Handoff 的设计出发点很简单：**设计稿不是截图，交付也不该�
 
 桌面版全程离线：文件只在本机解析，不上传、不需要 Figma 账号、不联网。在线版只需第一次加载网页，`.fig` 也只在浏览器内存里解析、不上传。
 
-当前版本：**v2.6.0**（见 [Releases](https://github.com/U1s1-king/handoff/releases)）。
+当前版本：**v2.7.0**（见 [Releases](https://github.com/U1s1-king/handoff/releases)）。
 
 > 原型播放的已知边界：交互组件状态切换（`SWAP_STATE` / Change to）、变量与条件动作暂不支持；Smart Animate 暂按溶解转场降级处理；`SCROLL_TO` 目前直接定位，不做滚动补间动画。交付模板里的颜色来自页面可见填充 / 描边 / 渐变色，组件内部文案与颜色以设计稿和组件页面为准。
 
@@ -658,7 +658,7 @@ $env:FIG_TEST_FILE = "D:\test.fig"; npm test
 看 exe 目录下 `.runtime\server.log` 和 `.runtime\launcher.log`；也可以手动把 `http://127.0.0.1:7788/` 粘到浏览器。
 
 **Q：exe 多大？为什么还要解压 `.runtime`？**
-v2.6.0 的 exe 约 49 MB，里面压缩了一个 `runtime.zip`（约 48 MB）：Node 运行时、应用 `app.cjs`、OpenPencil 渲染引擎 + WASM + 字体。首次启动解压到 `.runtime\`（约 130 MB）。不想带运行时可以用源码方式跑 `node src/server.js`。
+v2.7.0 的 exe 约 49 MB，里面压缩了一个 `runtime.zip`（约 48 MB）：Node 运行时、应用 `app.cjs`、OpenPencil 渲染引擎 + WASM + 字体。首次启动解压到 `.runtime\`（约 130 MB）。不想带运行时可以用源码方式跑 `node src/server.js`。
 
 **Q：`.runtime` 能删吗？**
 能。删掉后下次启动会重新解压（几秒）。

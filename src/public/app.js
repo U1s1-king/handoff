@@ -498,6 +498,7 @@ function renderOverview() {
     (i.exportedAt ? '<span>导出时间 ' + esc(i.exportedAt.slice(0, 10)) + '</span>' : '') + '</div>' +
     '<div class="hero-actions"><button class="btn" data-act="export">导出全部</button>' +
     '<button class="btn ghost" data-act="preview-all">去看预览 →</button></div></div>' +
+    '<div class="hero-orbs" aria-hidden="true"><span class="orb-ring"></span><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>' +
     (d.thumbUrl ? (i.thumbnailSize && i.thumbnailSize.height && i.thumbnailSize.width / i.thumbnailSize.height > 2.5
       ? '<img class="hero-thumb wide" src="' + d.thumbUrl + '" alt="缩略图">'
       : '<img class="hero-thumb" src="' + d.thumbUrl + '" alt="缩略图">') : '') + '</div>';
