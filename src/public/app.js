@@ -34,10 +34,22 @@ const symbolSrc = (id, zoom) => (LOCAL ? ''
   : jobBase() + '/symbol?id=' + encodeURIComponent(id) + '&zoom=' + zoom);
 const imgUrl = imageUrl;
 
+/* ---------------- 主题（浅色 SaaS / 深色 Futuristic） ---------------- */
+function applyTheme(theme, persist) {
+  const t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  const label = document.getElementById('themeLabel');
+  if (label) label.textContent = t === 'light' ? '浅色' : '深色';
+  if (persist) { try { localStorage.setItem('handoff-theme', t); } catch (e) { } }
+}
+
 /* ---------------- 启动 ---------------- */
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
+  let savedTheme = 'light';
+  try { savedTheme = localStorage.getItem('handoff-theme') || 'light'; } catch (e) { }
+  applyTheme(savedTheme, false);
   bindEvents();
   initDesktopShell();
   /* 记住空状态节点，换文件时放回去（事件监听还在） */
@@ -95,7 +107,7 @@ function applyHashState() {
   const q = new URLSearchParams(location.search || '');
   const get = k => h.get(k) || q.get(k);
   const tab = get('tab');
-  const tabs = ['overview', 'preview', 'canvas', 'editor', 'tokens', 'components', 'layers', 'assets', 'raw'];
+  const tabs = ['overview', 'preview', 'canvas', 'editor', 'tokens', 'specs', 'components', 'layers', 'assets', 'raw'];
   if (tab && tabs.indexOf(tab) >= 0) {
     if (get('page')) state.preview.page = get('page');
     if (get('group')) state.preview.group = get('group');
@@ -151,6 +163,12 @@ function bindEvents() {
   });
   $('#btnNew').addEventListener('click', resetAll);
   $('#btnPlay').addEventListener('click', () => startPlayer());
+  const themeBtn = $('#btnTheme');
+  if (themeBtn) themeBtn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    applyTheme(next, true);
+    toast(next === 'light' ? '已切换为浅色 SaaS 主题' : '已切换为深色 Futuristic 主题');
+  });
 
   /* 弹窗 */
   $('#modalClose').addEventListener('click', closeModal);
@@ -885,15 +903,15 @@ function renderTokens() {
     html += sectionHead('移动端适配', 'DPI 倍率 / 360dp 栅格 / 48dp 触控热区 / 文字对比度 · 完整清单见「原始数据 → 移动端适配.md / .json」');
     html += '<div class="panel" style="padding:14px 16px;margin-bottom:18px">';
     html += '<div class="row" style="gap:12px;flex-wrap:wrap;align-items:stretch">' +
-      stat('DPI 基准', 'mdpi 160 · 1x → xxxhdpi 640 · 4x', '位图 ' + dg.images + ' 张 · 图标组件 ' + dg.iconComponents + ' 个 · 矢量节点 ' + dg.vectorNodes + ' 个', '#67E8F9') +
-      stat('响应式栅格', '360dp · 4 列 / 16dp 边距 / 8dp 间距', gr.detected ? gr.detected.note + ' 每张卡片跨 2 列' : '未检测到成对卡片；建议采用 360dp 基准栅格', '#A78BFA') +
-      stat('48dp 触控热区', tf.checked + ' 个交互 · ' + tf.fail + ' 个不达标', '通过 ' + tf.pass + ' 个' + (tf.failures[0] ? '；最小 ' + tf.failures[0].minSide + 'dp' : '；全部达标'), tf.fail ? '#F472B6' : '#34D399') +
-      stat('文字对比度', cf.checked + ' 个文本 · ' + cf.failBelow45 + ' 个 < 4.5:1', 'WCAG AA 不达标 ' + cf.failAA + ' 个（普通 4.5:1 / 大字号 3:1）', cf.failBelow45 ? '#F472B6' : '#34D399') +
+      stat('DPI 基准', 'mdpi 160 · 1x → xxxhdpi 640 · 4x', '位图 ' + dg.images + ' 张 · 图标组件 ' + dg.iconComponents + ' 个 · 矢量节点 ' + dg.vectorNodes + ' 个', 'var(--cyan)') +
+      stat('响应式栅格', '360dp · 4 列 / 16dp 边距 / 8dp 间距', gr.detected ? gr.detected.note + ' 每张卡片跨 2 列' : '未检测到成对卡片；建议采用 360dp 基准栅格', 'var(--lilac)') +
+      stat('48dp 触控热区', tf.checked + ' 个交互 · ' + tf.fail + ' 个不达标', '通过 ' + tf.pass + ' 个' + (tf.failures[0] ? '；最小 ' + tf.failures[0].minSide + 'dp' : '；全部达标'), tf.fail ? 'var(--danger)' : 'var(--success)') +
+      stat('文字对比度', cf.checked + ' 个文本 · ' + cf.failBelow45 + ' 个 < 4.5:1', 'WCAG AA 不达标 ' + cf.failAA + ' 个（普通 4.5:1 / 大字号 3:1）', cf.failBelow45 ? 'var(--danger)' : 'var(--success)') +
       '</div>';
     if (tf.failures.length) {
       html += '<div style="margin-top:14px"><div class="dim" style="font-size:11.5px;margin-bottom:7px">触控热区不达标（前 ' + Math.min(8, tf.failures.length) + ' 项，共 ' + tf.failures.length + ' 项）</div><div class="row" style="flex-wrap:wrap;gap:6px">';
       for (const f of tf.failures.slice(0, 8)) {
-        html += '<span class="pill" style="border-color:#F472B655">' + esc(f.label || f.nodeName || f.nodeId) + ' · ' + Math.round(f.w) + '×' + Math.round(f.h) + 'dp</span>';
+        html += '<span class="pill" style="border-color:var(--danger-line)">' + esc(f.label || f.nodeName || f.nodeId) + ' · ' + Math.round(f.w) + '×' + Math.round(f.h) + 'dp</span>';
       }
       html += '</div></div>';
     }
@@ -902,7 +920,7 @@ function renderTokens() {
       for (const c of cf.failures.slice(0, 5)) {
         html += '<div class="row" style="gap:8px;align-items:center;margin:5px 0;flex-wrap:wrap">' +
           '<span class="shadow-demo" style="width:16px;height:16px;border-radius:4px;background:' + c.foreground + '"></span>' +
-          '<span class="shadow-demo" style="width:16px;height:16px;border-radius:4px;background:' + c.background + ';border:1px solid #ffffff22"></span>' +
+          '<span class="shadow-demo" style="width:16px;height:16px;border-radius:4px;background:' + c.background + ';border:1px solid var(--line-2)"></span>' +
           '<span class="mono" style="font-size:11px">' + esc(c.foreground) + ' on ' + esc(c.background) + '</span>' +
           '<span class="pill">' + c.ratio + ':1</span>' +
           '<span class="dim" style="font-size:11px">' + c.count + ' 处 · 声明 ' + esc(c.declaredForeground) + ' @' + Math.round((c.opacity == null ? 1 : c.opacity) * 100) + '% · 建议 ' + esc(c.suggestion) + '</span>' +
@@ -1017,16 +1035,16 @@ function renderSpecs() {
       '<span class="pill">' + cur.width + '×' + cur.height + 'px</span>' +
       '<span class="pill">' + esc(cur.page || '') + '</span>' +
     '</div>' +
-    '<div style="font-size:14px;line-height:1.85;color:#D9D7EA">' + esc(dl.narrative || '') + '</div>' +
+    '<div class="spec-narrative" style="font-size:14px;line-height:1.85">' + esc(dl.narrative || '') + '</div>' +
     '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
-      (dl.keywords || []).map(k => '<span class="pill" style="border-color:#8B5CF666">' + esc(k) + '</span>').join('') +
+      (dl.keywords || []).map(k => '<span class="pill" style="border-color:var(--accent-line)">' + esc(k) + '</span>').join('') +
     '</div></div>';
 
   html += '<div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:16px">' +
-    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">DPI 基准</div><div style="font-size:14px;font-weight:700;color:#67E8F9">' + cur.density.baseWidthDp + 'dp · ' + cur.density.targets.map(t => t.key).join(' / ') + '</div><div class="dim" style="font-size:11.5px">' + esc(cur.density.note) + '</div></div>' +
-    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">栅格 / 布局</div><div style="font-size:14px;font-weight:700;color:#A78BFA">' + esc(cur.layout.note) + '</div><div class="dim" style="font-size:11.5px">内容宽 ' + cur.layout.contentWidthPx + 'px · 边距 ' + cur.layout.marginPx + 'px</div></div>' +
-    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">交互与触控热区</div><div style="font-size:14px;font-weight:700;color:' + (it.targetFail ? '#F472B6' : '#34D399') + '">' + it.count + ' 个交互 · ' + (it.targetFail || 0) + ' 个不达标</div><div class="dim" style="font-size:11.5px">目标 ≥' + it.targetMinDp + 'dp' + (it.minTarget != null ? ' · 最小 ' + it.minTarget + 'dp' : '') + '</div></div>' +
-    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">文字对比度</div><div style="font-size:14px;font-weight:700;color:' + (cf.failBelow45 ? '#F472B6' : '#34D399') + '">' + cf.checked + ' 个文本 · ' + (cf.failBelow45 || 0) + ' 个 &lt;4.5:1</div><div class="dim" style="font-size:11.5px">WCAG AA 不达标 ' + (cf.failAA || 0) + ' 个（普通 4.5 / 大字号 3）</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">DPI 基准</div><div style="font-size:14px;font-weight:700;color:var(--cyan)">' + cur.density.baseWidthDp + 'dp · ' + cur.density.targets.map(t => t.key).join(' / ') + '</div><div class="dim" style="font-size:11.5px">' + esc(cur.density.note) + '</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">栅格 / 布局</div><div style="font-size:14px;font-weight:700;color:var(--lilac)">' + esc(cur.layout.note) + '</div><div class="dim" style="font-size:11.5px">内容宽 ' + cur.layout.contentWidthPx + 'px · 边距 ' + cur.layout.marginPx + 'px</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">交互与触控热区</div><div style="font-size:14px;font-weight:700;color:' + (it.targetFail ? 'var(--danger)' : 'var(--success)') + '">' + it.count + ' 个交互 · ' + (it.targetFail || 0) + ' 个不达标</div><div class="dim" style="font-size:11.5px">目标 ≥' + it.targetMinDp + 'dp' + (it.minTarget != null ? ' · 最小 ' + it.minTarget + 'dp' : '') + '</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 210px"><div class="dim" style="font-size:11px">文字对比度</div><div style="font-size:14px;font-weight:700;color:' + (cf.failBelow45 ? 'var(--danger)' : 'var(--success)') + '">' + cf.checked + ' 个文本 · ' + (cf.failBelow45 || 0) + ' 个 &lt;4.5:1</div><div class="dim" style="font-size:11.5px">WCAG AA 不达标 ' + (cf.failAA || 0) + ' 个（普通 4.5 / 大字号 3）</div></div>' +
     '</div>';
 
   html += sectionHead('设备与 DPI', '按 1px = 1dp 记录；不同密度下的导出尺寸') +
@@ -1070,7 +1088,7 @@ function renderSpecs() {
   html += '<div class="panel" style="padding:12px 14px;font-size:12.5px;line-height:1.9">' +
     '<div>交互节点 <b>' + it.count + '</b> 个；触发：' + kv(tg) + '</div>' +
     '<div>动作：' + kv(ac) + '；转场：' + kv(tr) + '</div>' +
-    '<div>触控热区（目标 ≥' + it.targetMinDp + 'dp）：<b style="color:' + (it.targetFail ? '#F472B6' : '#34D399') + '">' + it.targetPass + ' 达标 / ' + it.targetFail + ' 不达标</b>' + (it.minTarget != null ? '；最小 ' + it.minTarget + 'dp' : '') + '</div>' +
+    '<div>触控热区（目标 ≥' + it.targetMinDp + 'dp）：<b style="color:' + (it.targetFail ? 'var(--danger)' : 'var(--success)') + '">' + it.targetPass + ' 达标 / ' + it.targetFail + ' 不达标</b>' + (it.minTarget != null ? '；最小 ' + it.minTarget + 'dp' : '') + '</div>' +
     '</div>';
   if (it.failures.length) {
     html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>控件</th><th>文案</th><th>尺寸 (dp)</th><th>建议</th></tr></thead><tbody>' +
@@ -1259,7 +1277,7 @@ function renderRaw() {
   const mobileOk = !!(state.data && state.data.mobile && state.data.mobile.applicable);
   let html = '<div class="toolbar"><b style="font-size:15px">原始数据</b><span class="count">这些文件在导出后可离线查看</span>' +
     '<span class="grow"></span><button class="btn tiny ghost" data-act="export">导出全部</button></div>' +
-    '<div class="count" style="margin:-4px 0 12px;color:#9a9aa6;font-size:12px;line-height:1.7">' +
+    '<div class="count" style="margin:-4px 0 12px;color:var(--muted);font-size:12px;line-height:1.7">' +
     (LOCAL
       ? '在线版：点「下载」按浏览器保存位置保存；点「打开播放」可直接预演。'
       : '桌面版：点「下载」会自动保存到 下载\\Handoff（不再弹“另存为”）；点「打开播放」可直接预演，不需要先下载。') +
