@@ -14,6 +14,7 @@
 
 const core = require('./fig-core');
 const mobileLib = require('./mobile.js');
+const pageSpecLib = require('./pagespec.js');
 const gk = core.gk;
 
 /* ---------- 小工具 ---------- */
@@ -847,6 +848,8 @@ function analyze(doc) {
   /* 移动端适配审计：DPI / 栅格 / 48dp 热区 / WCAG 对比度（只审计，不改稿） */
   let mobile = null;
   try { mobile = mobileLib.buildMobileSpec(doc, pages, prototype); } catch (e) { mobile = { applicable: false, reason: '移动端审计失败：' + e.message }; }
+  let pageSpecs = [];
+  try { pageSpecs = pageSpecLib.buildPageSpecs(doc, { pages: pages, prototype: prototype, mobile: mobile }); } catch (e) { pageSpecs = []; }
 
   /* ===== 5. 概览 ===== */
   const thumbSize = doc.meta && doc.meta.client_meta && doc.meta.client_meta.thumbnail_size;
@@ -873,10 +876,11 @@ function analyze(doc) {
     prototypeFlows: prototype.starts.length,
     prototypeInferred: !!prototype.inferred,
     mobile: !!(mobile && mobile.applicable),
+    pageSpecs: pageSpecs.length,
     hasThumbnail: !!doc.thumbnail
   };
 
-  return { info, tokens, components, componentFolders, pages, assets, prototype, mobile };
+  return { info, tokens, components, componentFolders, pages, assets, prototype, mobile, pageSpecs };
 }
 
 /* ---------- 导出 Markdown ---------- */

@@ -247,6 +247,7 @@ function buildPayload(job) {
     assets: a.assets,
     prototype: a.prototype || null,
     mobile: a.mobile || null,
+    pageSpecs: a.pageSpecs || [],
     handoff: handoffOf(job).meta,
     tree: compactTree(doc),
     thumbUrl: doc.thumbnail ? '/api/job/' + job.id + '/thumbnail' : null,

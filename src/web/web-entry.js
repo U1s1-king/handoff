@@ -90,6 +90,7 @@ function buildPayload(j) {
     assets: a.assets,
     prototype: a.prototype || null,
     mobile: a.mobile || null,
+    pageSpecs: a.pageSpecs || [],
     handoff: j.handoff.meta,
     tree: compactTree(doc),
     thumbUrl: doc.thumbnail ? blobUrl(doc.thumbnail, 'image/png') : null,

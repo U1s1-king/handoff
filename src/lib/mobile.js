@@ -530,4 +530,7 @@ function mobileMarkdown(doc, analysis, spec) {
   return L.join('\n');
 }
 
-module.exports = { buildMobileSpec, mobileMarkdown, DENSITIES, GRID_BASE };
+module.exports = {
+  buildMobileSpec, mobileMarkdown, DENSITIES, GRID_BASE,
+  colorToRgb, blend, paintRgb, hex, contrastRatio, suggestColor, localRect, descendantText
+};

@@ -14,6 +14,7 @@
 const core = require('./fig-core');
 const gk = core.gk;
 const mobileLib = require('./mobile.js');
+const pageSpecLib = require('./pagespec.js');
 
 /* ---------------- 提示词模板（多种技术栈） ---------------- */
 const PROMPT_VARIANTS = [
@@ -538,10 +539,12 @@ function buildPageDocs(doc, analysis, fileName, pg, index, allFrameNames) {
     ? pageInteractions.slice(0, 40).map(i => '- ' + i.name + ' · ' + i.trigger + ' → ' + i.action + (i.transition && i.transition !== '无' ? '（' + i.transition + '）' : '')).join('\n')
     : '- 本页没有原型交互，按常规页面交互实现。';
 
-  const standard = fillTemplate(PAGE_STANDARD_TEMPLATE, {
+  let standard = fillTemplate(PAGE_STANDARD_TEMPLATE, {
     pageName: pg.name || '(未命名页面)', fileName, frameCount: frames.length,
     promptLinks, framesTable, colorsTable, typeTable, componentsList, copyBrief, flowsBrief, interactionsTable
   });
+  const pSpecs = (analysis.pageSpecs || []).filter(s => frames.some(f => f.id === s.id));
+  if (pSpecs.length) standard += '\n\n---\n\n' + pSpecs.map(pageSpecLib.pageSpecMarkdown).join('\n');
   const files = [{ name: standardFile, content: standard, kind: 'standard', page: pg.name || '(未命名页面)', title: '页面标准' }];
   for (const v of PROMPT_VARIANTS) {
     const content = fillTemplate(PAGE_PROMPT_TEMPLATE, {
@@ -571,6 +574,9 @@ function buildHandoff(doc, analysis) {
   }
   add({ name: '交付模板/00-全局交付总览.md', content: globals.overview }, 'overview', '', '全局交付总览');
   add({ name: '交付模板/00-全局实现提示词.md', content: globals.globalPrompt }, 'prompt-global', '', '全局实现提示词');
+  if (analysis.pageSpecs && analysis.pageSpecs.length) {
+    add({ name: '交付模板/00-页面规范与设计语言.md', content: pageSpecLib.pageSpecsMarkdown(analysis.pageSpecs) }, 'pagespecs', '', '页面规范与设计语言');
+  }
   if (analysis.mobile && analysis.mobile.applicable) {
     add({ name: '交付模板/00-移动端适配规范.md', content: mobileLib.mobileMarkdown(doc, analysis, analysis.mobile) }, 'mobile', '', '移动端适配规范');
   }

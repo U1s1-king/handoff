@@ -126,6 +126,16 @@ if (!sample) {
       assert.ok(md.includes('DPI 基准与倍率切图') && md.includes('48dp 触控热区'), '移动端 Markdown 应包含 DPI 与触控热区章节');
     }
   });
+  ok('页面规范 / 设计语言', () => {
+    const pageSpecLib = require(path.join(ROOT, 'src/lib/pagespec.js'));
+    assert.ok(Array.isArray(analysis.pageSpecs) && analysis.pageSpecs.length > 0, 'analysis 应包含 pageSpecs');
+    const s = analysis.pageSpecs[0];
+    assert.ok(s.density && s.density.targets.length > 0, '应输出 DPI 目标尺寸');
+    assert.ok(s.typography && s.typography.length > 0, '应输出字体排版');
+    assert.ok(s.designLanguage && s.designLanguage.narrative.length > 20, '应输出设计语言讲述稿');
+    const md = pageSpecLib.pageSpecMarkdown(s);
+    assert.ok(md.includes('DPI') && md.includes('设计语言讲述稿'), '页面规范 Markdown 应包含 DPI 与设计语言章节');
+  });
 }
 
 if (!process.exitCode) console.log('\n全部通过（' + passed + ' 项）');
