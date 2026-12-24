@@ -22,6 +22,7 @@ const fd = require('../lib/fig-decode.js');
 const handoffLib = require('../lib/handoff.js');
 const playbackLib = require('../lib/playback.js');
 const mobileLib = require('../lib/mobile.js');
+const pageSpecLib = require('../lib/pagespec.js');
 
 const encoder = new TextEncoder();
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.bin': 'application/octet-stream' };
@@ -91,6 +92,7 @@ function buildPayload(j) {
     prototype: a.prototype || null,
     mobile: a.mobile || null,
     pageSpecs: a.pageSpecs || [],
+    globalSpec: a.globalSpec || null,
     handoff: j.handoff.meta,
     tree: compactTree(doc),
     thumbUrl: doc.thumbnail ? blobUrl(doc.thumbnail, 'image/png') : null,
@@ -146,6 +148,10 @@ function buildReportMarkdown(j) {
     L.push('| `移动端适配.md` | 移动端适配规范与审计：DPI 倍率切图矩阵、360dp 栅格、48dp 触控热区、文字对比度 |');
     L.push('| `移动端适配.json` | 移动端审计的结构化数据（热区 / 对比度 / 图标切图矩阵） |');
   }
+  if (job.analysis && job.analysis.globalSpec && job.analysis.globalSpec.applicable) {
+    L.push('| `全部页面综合解析.md` | 全部页面综合解析：统一设计语言、DPI 策略、栅格、字体、色彩、组件、交互可达性与逐页摘要 |');
+    L.push('| `全部页面综合解析.json` | 全部页面综合解析的结构化数据 |');
+  }
   L.push('');
   return L.join('\n');
 }
@@ -171,6 +177,8 @@ function textOf(name) {
       return job.playbackHtml;
     case '移动端适配.md': return mobileLib.mobileMarkdown(doc, analysis, analysis.mobile);
     case '移动端适配.json': return JSON.stringify(analysis.mobile || {}, null, 2);
+    case '全部页面综合解析.md': return pageSpecLib.globalSpecMarkdown(analysis.globalSpec);
+    case '全部页面综合解析.json': return JSON.stringify(analysis.globalSpec || {}, null, 2);
     default: throw new Error('未知文件：' + name);
   }
 }
@@ -341,6 +349,10 @@ function exportZip() {
     put('移动端适配.md', mobileLib.mobileMarkdown(doc, a, a.mobile));
     put('移动端适配.json', JSON.stringify(a.mobile, null, 2));
   }
+  if (a.globalSpec && a.globalSpec.applicable) {
+    put('全部页面综合解析.md', pageSpecLib.globalSpecMarkdown(a.globalSpec));
+    put('全部页面综合解析.json', JSON.stringify(a.globalSpec, null, 2));
+  }
 
   put('使用说明.txt', [
     a.info.fileName + ' · 解析结果',
@@ -350,6 +362,7 @@ function exportZip() {
     '  预览.html     —— 静态总览，只看所有画板（需要点击交互请打开 原型播放.html）',
     '  原型播放.html —— 单文件可交互原型：点击热区切换画板 / 叠加层 / 返回（设计稿未配置原型时自动推断跳转）',
     '  移动端适配.md —— DPI 倍率 / 栅格 / 48dp 热区 / 对比度审计（移动端画板存在时生成）',
+    '  全部页面综合解析.md —— 所有页面的统一设计语言 / 系统一致性 / 可达性总览',
     '  截图.html     —— 稿子里自带的整页截图（如果有）',
     '  提炼.md       —— 设计标准 / 组件 / 页面 / 资源一页看完',
     '  report.md     —— 解析概览',

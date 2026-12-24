@@ -41,6 +41,7 @@ const fd = require('./lib/fig-decode.js');
 const handoffLib = require('./lib/handoff.js');
 const playbackLib = require('./lib/playback.js');
 const mobileLib = require('./lib/mobile.js');
+const pageSpecLib = require('./lib/pagespec.js');
 
 /* ---------- 用户配置 / 输出目录 ---------- */
 const CONFIG_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Handoff');
@@ -248,6 +249,7 @@ function buildPayload(job) {
     prototype: a.prototype || null,
     mobile: a.mobile || null,
     pageSpecs: a.pageSpecs || [],
+    globalSpec: a.globalSpec || null,
     handoff: handoffOf(job).meta,
     tree: compactTree(doc),
     thumbUrl: doc.thumbnail ? '/api/job/' + job.id + '/thumbnail' : null,
@@ -368,6 +370,10 @@ function buildReportMarkdown(job) {
     L.push('| `移动端适配.md` | 移动端适配规范与审计：DPI 倍率切图矩阵、360dp 栅格、48dp 触控热区、文字对比度 |');
     L.push('| `移动端适配.json` | 移动端审计的结构化数据（热区 / 对比度 / 图标切图矩阵） |');
   }
+  if (a.globalSpec && a.globalSpec.applicable) {
+    L.push('| `全部页面综合解析.md` | 全部页面综合解析：统一设计语言、DPI 策略、栅格、字体、色彩、组件、交互可达性与逐页摘要 |');
+    L.push('| `全部页面综合解析.json` | 全部页面综合解析的结构化数据 |');
+  }
   L.push('');
   return L.join('\n');
 }
@@ -388,6 +394,10 @@ function exportJob(job) {
   if (a.mobile && a.mobile.applicable) {
     writeIf(job, dir, '移动端适配.md', mobileLib.mobileMarkdown(doc, a, a.mobile));
     writeIf(job, dir, '移动端适配.json', JSON.stringify(a.mobile, null, 2));
+  }
+  if (a.globalSpec && a.globalSpec.applicable) {
+    writeIf(job, dir, '全部页面综合解析.md', pageSpecLib.globalSpecMarkdown(a.globalSpec));
+    writeIf(job, dir, '全部页面综合解析.json', JSON.stringify(a.globalSpec, null, 2));
   }
   writeIf(job, dir, 'outline.txt', fd.buildOutline(doc.msg));
   writeIf(job, dir, 'screens-text.md', fd.buildScreens(doc.msg));
@@ -519,6 +529,7 @@ function exportJob(job) {
     '  预览.html     —— 静态总览，只看所有画板（需要点击交互请打开 原型播放.html）',
     '  原型播放.html —— 单文件可交互原型：点击热区切换画板 / 叠加层 / 返回（设计稿未配置原型时自动推断跳转）',
     '  移动端适配.md —— DPI 倍率 / 栅格 / 48dp 热区 / 对比度审计（移动端画板存在时生成）',
+    '  全部页面综合解析.md —— 所有页面的统一设计语言 / 系统一致性 / 可达性总览',
     '  截图.html     —— 稿子里自带的整页截图（如果有）',
     '  提炼.md       —— 设计标准 / 组件 / 页面 / 资源一页看完',
     '  report.md     —— 解析概览',
@@ -668,7 +679,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'GET' && sub === 'file') {
         const name = u.searchParams.get('name') || '';
-        const allow = ['report.md', '提炼.md', 'outline.txt', 'screens-text.md', 'schema.txt', '设计标准.json', '组件.json', '页面.json', '资源.json', '原型播放.html', '移动端适配.md', '移动端适配.json'];
+        const allow = ['report.md', '提炼.md', 'outline.txt', 'screens-text.md', 'schema.txt', '设计标准.json', '组件.json', '页面.json', '资源.json', '原型播放.html', '移动端适配.md', '移动端适配.json', '全部页面综合解析.md', '全部页面综合解析.json'];
         const isHandoff = /^交付模板\/(?:[^/\\]+\/)*[^/\\]+\.md$/.test(name);
         if (allow.indexOf(name) < 0 && !isHandoff) { res.writeHead(403); return res.end(); }
         try {

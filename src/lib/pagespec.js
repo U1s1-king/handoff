@@ -533,4 +533,267 @@ function pageSpecsMarkdown(specs) {
   return L.join('\n');
 }
 
-module.exports = { buildPageSpecs, buildSpec, pageSpecMarkdown, pageSpecsMarkdown };
+/* ============================================================
+ * 全部页面综合解析
+ * 把逐页 spec 汇总成一份「设计语言 / 系统一致性 / 可达性」总览
+ * ============================================================ */
+function addCount(map, key, n) {
+  if (!key) return;
+  const g = map.get(key) || { key: key, count: 0, pages: new Set() };
+  g.count += (n == null ? 1 : n);
+  map.set(key, g);
+}
+function topMap(map, n) {
+  return Array.from(map.values()).sort((a, b) => b.count - a.count).slice(0, n || 12);
+}
+function buildGlobalSpec(specs) {
+  const list = (specs || []).filter(Boolean);
+  if (!list.length) return { applicable: false, pageCount: 0 };
+  const devices = { mobile: 0, tablet: 0, desktop: 0 };
+  const themes = {};
+  const widthMap = new Map();
+  const accentMap = new Map();
+  const bgMap = new Map();
+  const fontMap = new Map();
+  const keywordMap = new Map();
+  const colorMap = new Map();
+  const typoMap = new Map();
+  const compMap = new Map();
+  const triggerMap = new Map();
+  const actionMap = new Map();
+  const transitionMap = new Map();
+  let interactions = 0, touchFail = 0, touchPass = 0, contrastChecked = 0, contrastFailAA = 0, contrastFail45 = 0;
+  let fontMin = Infinity, fontMax = 0;
+  const touchPages = [], contrastPages = [];
+  const mobileDetected = [], desktopContent = new Map();
+  for (const s of list) {
+    devices[s.device] = (devices[s.device] || 0) + 1;
+    const th = s.designLanguage && s.designLanguage.theme || '—';
+    themes[th] = (themes[th] || 0) + 1;
+    addCount(widthMap, s.width + '×' + s.height, 1);
+    if (s.palette.accent) addCount(accentMap, s.palette.accent, 1);
+    if (s.palette.background) addCount(bgMap, s.palette.background, 1);
+    if (s.fonts && s.fonts.dominant) addCount(fontMap, s.fonts.dominant, 1);
+    for (const k of ((s.designLanguage && s.designLanguage.keywords) || [])) addCount(keywordMap, k, 1);
+    if (s.fonts) {
+      if (s.fonts.minSize) fontMin = Math.min(fontMin, s.fonts.minSize);
+      fontMax = Math.max(fontMax, s.fonts.maxSize || 0);
+    }
+    for (const c of (s.palette && s.palette.colors) || []) {
+      const g = colorMap.get(c.hex) || { hex: c.hex, count: 0, kind: c.kind, pages: new Set() };
+      g.count += c.count;
+      g.pages.add(s.id);
+      colorMap.set(c.hex, g);
+    }
+    for (const t of (s.typography || [])) {
+      const key = t.family + '|' + t.style + '|' + t.fontSize + '|' + t.lineHeight;
+      const g = typoMap.get(key) || { family: t.family, style: t.style, fontSize: t.fontSize, lineHeight: t.lineHeight, lineHeightRatio: t.lineHeightRatio, count: 0, pages: new Set() };
+      g.count += t.count;
+      g.pages.add(s.id);
+      typoMap.set(key, g);
+    }
+    for (const c of (s.components || [])) {
+      const g = compMap.get(c.name) || { name: c.name, width: c.width, height: c.height, count: 0, pages: new Set() };
+      g.count += c.count;
+      g.pages.add(s.id);
+      compMap.set(c.name, g);
+    }
+    const it = s.interactions || {};
+    interactions += it.count || 0;
+    touchFail += it.targetFail || 0;
+    touchPass += it.targetPass || 0;
+    if (it.targetFail) touchPages.push({ id: s.id, name: s.name, count: it.targetFail });
+    for (const [k, v] of Object.entries(it.triggers || {})) addCount(triggerMap, k, v);
+    for (const [k, v] of Object.entries(it.actions || {})) addCount(actionMap, k, v);
+    for (const [k, v] of Object.entries(it.transitions || {})) addCount(transitionMap, k, v);
+    const cf = s.contrast || {};
+    contrastChecked += cf.checked || 0;
+    contrastFailAA += cf.failAA || 0;
+    contrastFail45 += cf.failBelow45 || 0;
+    if (cf.failBelow45) contrastPages.push({ id: s.id, name: s.name, count: cf.failBelow45 });
+    if (s.device === 'mobile' && s.grid && s.grid.detected) mobileDetected.push({ margin: s.grid.detected.marginPx, gutter: s.grid.detected.gutterPx, columns: s.grid.detected.cardsPerRow });
+    if (s.device !== 'mobile' && s.layout) addCount(desktopContent, s.layout.contentWidthPx + 'px', 1);
+  }
+  const themeMode = mode(Object.entries(themes).flatMap(([k, n]) => Array(n).fill(k)))[0] || '—';
+  const topAccents = topMap(accentMap, 5);
+  const topBg = topMap(bgMap, 5);
+  const topFonts = topMap(fontMap, 5);
+  const topKeywords = topMap(keywordMap, 14);
+  const mobileMode = mobileDetected.length ? {
+    margin: mode(mobileDetected.map(d => d.margin))[0],
+    gutter: mode(mobileDetected.map(d => d.gutter))[0],
+    columns: mode(mobileDetected.map(d => d.columns))[0],
+    pages: mobileDetected.length
+  } : null;
+  const desktopWidths = topMap(desktopContent, 6);
+  const gridStory = mobileMode
+    ? ('移动端 ' + mobileMode.pages + ' 个页面检测到 ' + mobileMode.columns + ' 列卡片 / ' + mobileMode.margin + 'px 边距 / ' + mobileMode.gutter + 'px 间距；桌面端内容宽度：' + (desktopWidths.length ? desktopWidths.map(x => x.key + '×' + x.count).join('、') : '—'))
+    : ('桌面 / 平板内容宽度：' + (desktopWidths.length ? desktopWidths.map(x => x.key + '×' + x.count).join('、') : '—'));
+  const fontStory = '主字体：' + (topFonts.length ? topFonts.map(x => x.key + '（' + x.count + ' 页）').join('、') : '—') + '；全稿字号 ' + (isFinite(fontMin) ? fontMin : '—') + '–' + (fontMax || '—') + 'px；共 ' + typoMap.size + ' 套字号规格';
+  const colorStory = '背景主色：' + (topBg.length ? topBg.slice(0, 3).map(x => x.key + '（' + x.count + ' 页）').join('、') : '—') + '；强调色候选：' + (topAccents.length ? topAccents.map(x => x.key + '（' + x.count + ' 页）').join('、') : '—');
+  const a11yStory = '共 ' + interactions + ' 个交互节点，' + touchFail + ' 个小于 ' + (mobileMode ? 48 : 32) + 'dp；' + contrastChecked + ' 个文本节点中 ' + contrastFail45 + ' 个低于 4.5:1（WCAG AA 不达标 ' + contrastFailAA + ' 个）';
+  const deviceStory = '移动端 ' + (devices.mobile || 0) + ' 页 / 桌面端 ' + (devices.desktop || 0) + ' 页' + (devices.tablet ? ' / 平板 ' + devices.tablet + ' 页' : '');
+  const narrative = '全稿共 ' + list.length + ' 个页面（' + deviceStory + '），整体为' + themeMode + '视觉语言。'
+    + gridStory + '。' + fontStory + '。' + colorStory + '。' + a11yStory + '。';
+  const recommendations = [];
+  if (touchFail) recommendations.push('触控热区：优先修复 ' + touchFail + ' 个不达标节点（' + touchPages.slice().sort((a, b) => b.count - a.count).slice(0, 5).map(p => p.name + ' ' + p.count + ' 个').join('、') + '），统一用透明 padding / 外层按钮容器扩到 ≥48×48dp。');
+  if (contrastFail45) recommendations.push('文字对比度：优先处理 ' + contrastFail45 + ' 个低于 4.5:1 的文本节点（' + contrastPages.slice().sort((a, b) => b.count - a.count).slice(0, 5).map(p => p.name + ' ' + p.count + ' 个').join('、') + '），重点检查 50%–75% 透明度的浅色文字。');
+  if (fontMin && fontMin < 11) recommendations.push('字号：存在 ' + fontMin + 'px 的小字号，移动端建议正文不低于 12–14sp，辅助信息不低于 11sp，并配合系统字体缩放。');
+  if (topAccents.length > 2) recommendations.push('强调色：页面间候选强调色不完全一致（' + topAccents.map(x => x.key).join('、') + '），建议在设计规范中明确主色 / 次主色 / 语义色，不要让实现按页面各自取色。');
+  if (desktopWidths.length > 1) recommendations.push('桌面布局：检测到多种内容宽度（' + desktopWidths.map(x => x.key).join('、') + '），建议统一内容容器宽度或明确断点规则。');
+  if (!recommendations.length) recommendations.push('当前未发现跨页面的系统性问题，可按逐页规范与提示词推进实现。');
+
+  return {
+    applicable: true,
+    generatedFrom: list[0].generatedFrom || list[0].page || '',
+    pageCount: list.length,
+    devices: devices,
+    themes: themes,
+    themeMode: themeMode,
+    widths: topMap(widthMap, 8).map(x => ({ size: x.key, count: x.count })),
+    grid: { mobileDetected: mobileMode, desktopContentWidths: desktopWidths.map(x => ({ width: x.key, pageCount: x.count })) },
+    dpi: {
+      standard: { mdpi: 160, hdpi: 240, xhdpi: 320, xxhdpi: 480, xxxhdpi: 640 },
+      mobileBaseDp: 360,
+      note: '移动端按 mdpi 1x → xxxhdpi 4x；桌面按 CSS px / @1x–@2x。'
+    },
+    typography: {
+      family: topFonts.map(x => ({ family: x.key, pages: x.count })),
+      styles: Array.from(new Set(list.flatMap(s => (s.fonts && s.fonts.styles) || []))),
+      typeScale: Array.from(typoMap.values()).sort((a, b) => b.fontSize - a.fontSize || b.count - a.count).slice(0, 24).map(t => ({ family: t.family, style: t.style, fontSize: t.fontSize, lineHeight: t.lineHeight, lineHeightRatio: t.lineHeightRatio, count: t.count, pages: t.pages.size })),
+      minSize: isFinite(fontMin) ? fontMin : null,
+      maxSize: fontMax || null
+    },
+    palette: {
+      backgrounds: topBg.map(x => ({ hex: x.key, pages: x.count })),
+      accents: topAccents.map(x => ({ hex: x.key, pages: x.count })),
+      colors: Array.from(colorMap.values()).sort((a, b) => b.count - a.count).slice(0, 24).map(c => ({ hex: c.hex, count: c.count, kind: c.kind, pages: c.pages.size }))
+    },
+    components: Array.from(compMap.values()).sort((a, b) => b.count - a.count).slice(0, 24).map(c => ({ name: c.name, width: c.width, height: c.height, count: c.count, pages: c.pages.size })),
+    interactions: {
+      total: interactions, touchPass: touchPass, touchFail: touchFail,
+      triggers: topMap(triggerMap, 12).map(x => ({ key: x.key, count: x.count })),
+      actions: topMap(actionMap, 12).map(x => ({ key: x.key, count: x.count })),
+      transitions: topMap(transitionMap, 12).map(x => ({ key: x.key, count: x.count })),
+      pagesWithTouchFail: touchPages.sort((a, b) => b.count - a.count)
+    },
+    contrast: { checked: contrastChecked, failAA: contrastFailAA, fail45: contrastFail45, pagesWithFail: contrastPages.sort((a, b) => b.count - a.count) },
+    keywords: topKeywords.map(x => ({ keyword: x.key, pages: x.count })),
+    designLanguage: {
+      theme: themeMode, device: deviceStory, narrative: narrative,
+      keywords: topKeywords.map(x => x.key),
+      background: topBg.length ? topBg[0].key : null,
+      accents: topAccents.map(x => x.key),
+      fontFamilies: topFonts.map(x => x.key),
+      gridStory: gridStory, fontStory: fontStory, colorStory: colorStory, a11yStory: a11yStory
+    },
+    pageSummaries: list.map(s => ({
+      id: s.id, name: s.name, page: s.page, device: s.deviceLabel, width: s.width, height: s.height,
+      theme: s.designLanguage && s.designLanguage.theme,
+      accent: s.palette.accent, font: s.fonts && s.fonts.dominant,
+      grid: s.layout && s.layout.note,
+      interactions: s.interactions.count, touchFail: s.interactions.targetFail,
+      contrastFail: s.contrast.failBelow45, contrastFailAA: s.contrast.failAA,
+      keywords: (s.designLanguage && s.designLanguage.keywords) || []
+    })),
+    recommendations: recommendations
+  };
+}
+
+function globalSpecMarkdown(g) {
+  if (!g || !g.applicable) return '# 全部页面综合解析\n\n没有可汇总的页面规范。\n';
+  const L = [];
+  L.push('# 全部页面综合解析');
+  L.push('');
+  L.push('> 汇总全部页面的设备 / DPI、栅格、字体、色彩、组件、交互与可达性，用于统一设计语言与跨页验收。');
+  L.push('');
+  L.push('## 1. 全稿概览');
+  L.push('');
+  L.push('| 项 | 值 |');
+  L.push('| --- | --- |');
+  L.push('| 页面数 | ' + g.pageCount + ' |');
+  L.push('| 设备分布 | 移动端 ' + (g.devices.mobile || 0) + ' / 桌面端 ' + (g.devices.desktop || 0) + (g.devices.tablet ? ' / 平板 ' + g.devices.tablet : '') + ' |');
+  L.push('| 主题分布 | ' + Object.entries(g.themes).map(([k, v]) => k + ' ' + v + ' 页').join('、') + ' |');
+  L.push('| 主要画板尺寸 | ' + g.widths.map(w => w.size + ' × ' + w.count).join('、') + ' |');
+  L.push('| 交互节点 | ' + g.interactions.total + '（触控不达标 ' + g.interactions.touchFail + '） |');
+  L.push('| 对比度 | 检查 ' + g.contrast.checked + ' 个文本节点，低于 4.5:1 的 ' + g.contrast.fail45 + ' 个 |');
+  L.push('');
+  L.push('## 2. 统一设计语言');
+  L.push('');
+  L.push('> ' + g.designLanguage.narrative);
+  L.push('');
+  L.push('关键词：' + (g.designLanguage.keywords.length ? g.designLanguage.keywords.join(' · ') : '—'));
+  L.push('');
+  L.push('| 维度 | 结论 |');
+  L.push('| --- | --- |');
+  L.push('| 主题 | ' + g.themeMode + ' |');
+  L.push('| 设备 | ' + g.designLanguage.device + ' |');
+  L.push('| 栅格 | ' + g.designLanguage.gridStory + ' |');
+  L.push('| 字体 | ' + g.designLanguage.fontStory + ' |');
+  L.push('| 色彩 | ' + g.designLanguage.colorStory + ' |');
+  L.push('| 可达性 | ' + g.designLanguage.a11yStory + ' |');
+  L.push('');
+  L.push('## 3. DPI 与密度策略');
+  L.push('');
+  L.push('| 密度 | DPI | 倍率 |');
+  L.push('| --- | --- | --- |');
+  L.push('| mdpi | 160 | 1x |');
+  L.push('| hdpi | 240 | 1.5x |');
+  L.push('| xhdpi | 320 | 2x |');
+  L.push('| xxhdpi | 480 | 3x |');
+  L.push('| xxxhdpi | 640 | 4x |');
+  L.push('');
+  L.push('移动端基准宽 ' + g.dpi.mobileBaseDp + 'dp；' + g.dpi.note);
+  L.push('');
+  L.push('## 4. 栅格与布局');
+  L.push('');
+  if (g.grid.mobileDetected) L.push('- 移动端：' + g.grid.mobileDetected.pages + ' 个页面检测到 ' + g.grid.mobileDetected.columns + ' 列卡片 / 左右边距 ' + g.grid.mobileDetected.margin + 'px / 卡片间距 ' + g.grid.mobileDetected.gutter + 'px；基准 360dp · 4 列 · 16dp 边距 · 8dp 间距。');
+  if (g.grid.desktopContentWidths.length) L.push('- 桌面端内容宽度：' + g.grid.desktopContentWidths.map(x => x.width + '（' + x.pageCount + ' 页）').join('、'));
+  L.push('');
+  L.push('## 5. 全稿字体系统');
+  L.push('');
+  L.push('| 字族 / 字重 | 字号 | 行高 | 行高比 | 节点数 | 覆盖页面 |');
+  L.push('| --- | --- | --- | --- | --- | --- |');
+  for (const t of g.typography.typeScale) L.push('| ' + t.family + ' ' + t.style + ' | ' + t.fontSize + 'px | ' + t.lineHeight + 'px | ' + t.lineHeightRatio + ' | ' + t.count + ' | ' + t.pages + ' |');
+  L.push('');
+  L.push('主字体：' + g.typography.family.map(f => f.family + '（' + f.pages + ' 页）').join('、') + '；字号范围 ' + g.typography.minSize + '–' + g.typography.maxSize + 'px。');
+  L.push('');
+  L.push('## 6. 全稿色彩系统');
+  L.push('');
+  L.push('- 背景主色：' + g.palette.backgrounds.map(c => '`' + c.hex + '`（' + c.pages + ' 页）').join('、'));
+  L.push('- 强调色候选：' + g.palette.accents.map(c => '`' + c.hex + '`（' + c.pages + ' 页）').join('、'));
+  L.push('');
+  L.push('| 色值 | 类型 | 出现次数 | 覆盖页面 |');
+  L.push('| --- | --- | --- | --- |');
+  for (const c of g.palette.colors.slice(0, 18)) L.push('| `' + c.hex + '` | ' + c.kind + ' | ' + c.count + ' | ' + c.pages + ' |');
+  L.push('');
+  L.push('## 7. 全稿组件系统');
+  L.push('');
+  if (g.components.length) {
+    L.push('| 组件 | 尺寸 (px) | 实例总数 | 覆盖页面 |');
+    L.push('| --- | --- | --- | --- |');
+    for (const c of g.components.slice(0, 18)) L.push('| ' + c.name + ' | ' + c.width + '×' + c.height + ' | ' + c.count + ' | ' + c.pages + ' |');
+  } else L.push('全稿未使用组件实例。');
+  L.push('');
+  L.push('## 8. 交互与可达性');
+  L.push('');
+  L.push('- 触发器：' + (g.interactions.triggers.map(x => x.key + '×' + x.count).join('、') || '—'));
+  L.push('- 动作：' + (g.interactions.actions.map(x => x.key + '×' + x.count).join('、') || '—'));
+  L.push('- 转场：' + (g.interactions.transitions.map(x => x.key + '×' + x.count).join('、') || '—'));
+  L.push('- 触控热区：' + g.interactions.touchPass + ' 个达标 / ' + g.interactions.touchFail + ' 个不达标' + (g.interactions.pagesWithTouchFail.length ? '（' + g.interactions.pagesWithTouchFail.slice(0, 8).map(p => p.name + ' ' + p.count).join('、') + '）' : ''));
+  L.push('- 对比度：' + g.contrast.checked + ' 个文本节点，低于 4.5:1 的 ' + g.contrast.fail45 + ' 个' + (g.contrast.pagesWithFail.length ? '（' + g.contrast.pagesWithFail.slice(0, 8).map(p => p.name + ' ' + p.count).join('、') + '）' : ''));
+  L.push('');
+  L.push('## 9. 逐页摘要');
+  L.push('');
+  L.push('| 页面 | 设备 / 尺寸 | 主题 | 强调色 | 触控不达标 | 对比度 <4.5 | 关键词 |');
+  L.push('| --- | --- | --- | --- | --- | --- | --- |');
+  for (const p of g.pageSummaries) L.push('| ' + p.name + ' | ' + p.device + ' / ' + p.width + '×' + p.height + ' | ' + p.theme + ' | ' + (p.accent || '—') + ' | ' + p.touchFail + ' | ' + p.contrastFail + ' | ' + (p.keywords || []).join(' / ') + ' |');
+  L.push('');
+  L.push('## 10. 跨页面建议');
+  L.push('');
+  for (const r of g.recommendations) L.push('- ' + r);
+  L.push('');
+  return L.join('\n');
+}
+
+module.exports = { buildPageSpecs, buildSpec, pageSpecMarkdown, pageSpecsMarkdown, buildGlobalSpec, globalSpecMarkdown };

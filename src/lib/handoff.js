@@ -577,6 +577,9 @@ function buildHandoff(doc, analysis) {
   if (analysis.pageSpecs && analysis.pageSpecs.length) {
     add({ name: '交付模板/00-页面规范与设计语言.md', content: pageSpecLib.pageSpecsMarkdown(analysis.pageSpecs) }, 'pagespecs', '', '页面规范与设计语言');
   }
+  if (analysis.globalSpec && analysis.globalSpec.applicable) {
+    add({ name: '交付模板/00-全部页面综合解析.md', content: pageSpecLib.globalSpecMarkdown(analysis.globalSpec) }, 'globalspec', '', '全部页面综合解析');
+  }
   if (analysis.mobile && analysis.mobile.applicable) {
     add({ name: '交付模板/00-移动端适配规范.md', content: mobileLib.mobileMarkdown(doc, analysis, analysis.mobile) }, 'mobile', '', '移动端适配规范');
   }

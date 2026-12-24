@@ -1008,12 +1008,15 @@ function renderTokens() {
 /* ===== 页面规范（逐页专业化交付数据） ===== */
 function renderSpecs() {
   const specs = (state.data && state.data.pageSpecs) || [];
+  const gs = state.data && state.data.globalSpec;
   if (!specs.length) {
     return '<div class="toolbar"><b style="font-size:15px">页面规范</b><span class="count">逐页专业交付数据</span></div>' +
       '<div class="empty-hint">当前稿没有可提取的页面规范（需要宽 ≥300、高 ≥280 的 render 画板）。</div>';
   }
-  let cur = specs.find(s => s.id === state.specId);
-  if (!cur) cur = specs[0];
+  const found = specs.find(s => s.id === state.specId);
+  const wantAll = !state.specId || state.specId === '__all__' || !found;
+  if (wantAll && gs && gs.applicable) return renderGlobalSpecs(gs, specs);
+  let cur = found || specs[0];
   const dl = cur.designLanguage || {};
   const it = cur.interactions || {};
   const cf = cur.contrast || {};
@@ -1025,7 +1028,9 @@ function renderSpecs() {
   let html = '<div class="toolbar"><b style="font-size:15px">页面规范</b>' +
     '<span class="count">逐页 · 设备 / DPI / 栅格 / 字体 / 色彩 / 组件 / 可达性 / 设计语言</span>' +
     '<span class="grow"></span>' +
-    '<select data-filter="spec">' + specs.map(s => '<option value="' + esc(s.id) + '"' + (s.id === cur.id ? ' selected' : '') + '>' + esc((s.page ? s.page + ' / ' : '') + s.name) + '</option>').join('') + '</select>' +
+    '<select data-filter="spec">' +
+      (gs && gs.applicable ? '<option value="__all__">全部页面 · 综合解析</option>' : '') +
+      specs.map(s => '<option value="' + esc(s.id) + '"' + (s.id === cur.id ? ' selected' : '') + '>' + esc((s.page ? s.page + ' / ' : '') + s.name) + '</option>').join('') + '</select>' +
     '<button class="btn tiny ghost" data-act="copy-spec">复制设计语言</button>' +
     '</div>';
 
@@ -1134,6 +1139,90 @@ function tokensToCss() {
 }
 
 /* ===== 组件 ===== */
+/* ===== 全部页面综合解析 ===== */
+function renderGlobalSpecs(gs, specs) {
+  const dl = gs.designLanguage || {};
+  const listPills = (arr, fmt) => (arr && arr.length) ? arr.map(fmt).join('') : '<span class="dim">—</span>';
+  const pages = specs || [];
+  let html = '<div class="toolbar"><b style="font-size:15px">页面规范</b>' +
+    '<span class="count">全部页面 · 统一设计语言 / DPI / 栅格 / 字体 / 色彩 / 组件 / 可达性</span>' +
+    '<span class="grow"></span>' +
+    '<select data-filter="spec"><option value="__all__" selected>全部页面 · 综合解析</option>' +
+      pages.map(s => '<option value="' + esc(s.id) + '">' + esc((s.page ? s.page + ' / ' : '') + s.name) + '</option>').join('') +
+    '</select><button class="btn tiny ghost" data-act="copy-spec">复制综合解析</button></div>';
+
+  html += '<div class="panel" style="padding:16px 18px;margin-bottom:16px">' +
+    '<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<b style="font-size:17px">全部页面综合解析</b>' +
+      '<span class="pill">' + gs.pageCount + ' 个页面</span>' +
+      '<span class="pill">移动端 ' + (gs.devices.mobile || 0) + ' / 桌面端 ' + (gs.devices.desktop || 0) + '</span>' +
+      '<span class="pill">' + esc(gs.themeMode) + '主题</span>' +
+    '</div>' +
+    '<div class="spec-narrative" style="font-size:14px;line-height:1.85">' + esc(dl.narrative || '') + '</div>' +
+    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
+      (dl.keywords || []).slice(0, 18).map(k => '<span class="pill" style="border-color:var(--accent-line)">' + esc(k) + '</span>').join('') +
+    '</div></div>';
+
+  html += '<div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:16px">' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 190px"><div class="dim" style="font-size:11px">页面 / 设备</div><div style="font-size:14px;font-weight:700;color:var(--cyan)">' + gs.pageCount + ' 页</div><div class="dim" style="font-size:11.5px">' + esc(gs.designLanguage.device) + '</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 190px"><div class="dim" style="font-size:11px">DPI 策略</div><div style="font-size:14px;font-weight:700;color:var(--lilac)">mdpi 1x → xxxhdpi 4x</div><div class="dim" style="font-size:11.5px">移动基准 ' + gs.dpi.mobileBaseDp + 'dp · 桌面 CSS px</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 190px"><div class="dim" style="font-size:11px">交互 / 触控</div><div style="font-size:14px;font-weight:700;color:' + (gs.interactions.touchFail ? 'var(--danger)' : 'var(--success)') + '">' + gs.interactions.total + ' 个交互 · ' + gs.interactions.touchFail + ' 个不达标</div><div class="dim" style="font-size:11.5px">' + gs.interactions.touchPass + ' 个达标</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 190px"><div class="dim" style="font-size:11px">文字对比度</div><div style="font-size:14px;font-weight:700;color:' + (gs.contrast.fail45 ? 'var(--danger)' : 'var(--success)') + '">' + gs.contrast.checked + ' 个文本 · ' + gs.contrast.fail45 + ' 个 &lt;4.5:1</div><div class="dim" style="font-size:11.5px">WCAG AA 不达标 ' + gs.contrast.failAA + ' 个</div></div>' +
+    '<div class="panel" style="padding:12px 14px;flex:1 1 190px"><div class="dim" style="font-size:11px">字体 / 组件</div><div style="font-size:14px;font-weight:700;color:var(--cyan)">' + (gs.typography.family.map(f => f.family).join(' / ') || '—') + '</div><div class="dim" style="font-size:11.5px">' + gs.typography.typeScale.length + ' 套字号 · ' + gs.components.length + ' 种组件</div></div>' +
+    '</div>';
+
+  html += sectionHead('DPI 与密度策略', '移动端基准 360dp · 桌面 CSS px') +
+    '<div class="table-wrap"><table class="data-table"><thead><tr><th>密度</th><th>DPI</th><th>倍率</th><th>使用建议</th></tr></thead><tbody>' +
+    [['mdpi', 160, '1x'], ['hdpi', 240, '1.5x'], ['xhdpi', 320, '2x'], ['xxhdpi', 480, '3x'], ['xxxhdpi', 640, '4x']].map(([k, dpi, s]) => '<tr><td>' + k + '</td><td>' + dpi + '</td><td>' + s + '</td><td class="dim">' + (k === 'mdpi' ? '1dp = 1px 基准' : '图标 / 位图按倍率输出') + '</td></tr>').join('') +
+    '</tbody></table></div>';
+
+  html += sectionHead('栅格与布局一致性');
+  html += '<div class="panel" style="padding:12px 14px;font-size:12.5px;line-height:1.9">' +
+    (gs.grid.mobileDetected ? '<div>移动端：<b>' + gs.grid.mobileDetected.pages + '</b> 个页面检测到 <b>' + gs.grid.mobileDetected.columns + ' 列卡片</b> / 边距 <b>' + gs.grid.mobileDetected.margin + 'px</b> / 间距 <b>' + gs.grid.mobileDetected.gutter + 'px</b>；基准 360dp 4 列 / 16dp / 8dp。</div>' : '<div>移动端：未检测到稳定的成对卡片结构。</div>') +
+    (gs.grid.desktopContentWidths.length ? '<div>桌面端内容宽度：' + gs.grid.desktopContentWidths.map(x => '<span class="pill">' + x.width + ' × ' + x.pageCount + ' 页</span>').join(' ') + '</div>' : '') +
+    '</div>';
+
+  html += sectionHead('全稿字体系统', gs.typography.family.map(f => f.family + '（' + f.pages + ' 页）').join(' / ')) +
+    '<div class="table-wrap"><table class="data-table"><thead><tr><th>字族 / 字重</th><th>字号</th><th>行高</th><th>行高比</th><th>节点数</th><th>覆盖页面</th></tr></thead><tbody>' +
+    gs.typography.typeScale.slice(0, 18).map(t => '<tr><td>' + esc(t.family) + ' <span class="dim">' + esc(t.style) + '</span></td><td>' + t.fontSize + 'px</td><td>' + t.lineHeight + 'px</td><td>' + t.lineHeightRatio + '</td><td>' + t.count + '</td><td>' + t.pages + '</td></tr>').join('') +
+    '</tbody></table></div>';
+
+  html += sectionHead('全稿色彩系统');
+  html += '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+    '<span class="pill">背景 ' + (gs.palette.backgrounds.map(c => c.hex).join(' / ') || '—') + '</span>' +
+    '<span class="pill">强调色候选 ' + (gs.palette.accents.map(c => c.hex).join(' / ') || '—') + '</span>' +
+    '</div><div class="token-grid">' +
+    gs.palette.colors.slice(0, 18).map(c => '<div class="swatch" data-copy="' + c.hex + '"><div class="color" style="background:' + c.hex + '"></div><div class="meta"><div class="name mono">' + c.hex + '</div><div class="val">' + c.kind + ' · ' + c.count + ' 次 · ' + c.pages + ' 页</div></div></div>').join('') +
+    '</div>';
+
+  html += sectionHead('全稿组件系统', gs.components.length + ' 种组件');
+  if (gs.components.length) {
+    html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>组件</th><th>尺寸 (px)</th><th>实例总数</th><th>覆盖页面</th></tr></thead><tbody>' +
+      gs.components.slice(0, 16).map(c => '<tr><td>' + esc(c.name) + '</td><td>' + c.width + ' × ' + c.height + '</td><td>' + c.count + '</td><td>' + c.pages + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  } else html += '<div class="empty-hint">全稿未使用组件实例。</div>';
+
+  html += sectionHead('交互与可达性');
+  html += '<div class="panel" style="padding:12px 14px;font-size:12.5px;line-height:1.9">' +
+    '<div>触发器：' + listPills(gs.interactions.triggers, x => '<span class="pill">' + esc(x.key) + ' × ' + x.count + '</span>') + '</div>' +
+    '<div>动作：' + listPills(gs.interactions.actions, x => '<span class="pill">' + esc(x.key) + ' × ' + x.count + '</span>') + '</div>' +
+    '<div>转场：' + listPills(gs.interactions.transitions, x => '<span class="pill">' + esc(x.key) + ' × ' + x.count + '</span>') + '</div>' +
+    '<div>触控不达标页面：' + (gs.interactions.pagesWithTouchFail.length ? gs.interactions.pagesWithTouchFail.slice(0, 8).map(p => '<span class="pill" style="border-color:var(--danger-line)">' + esc(p.name) + ' · ' + p.count + '</span>').join(' ') : '<span class="dim">无</span>') + '</div>' +
+    '<div>对比度问题页面：' + (gs.contrast.pagesWithFail.length ? gs.contrast.pagesWithFail.slice(0, 8).map(p => '<span class="pill" style="border-color:var(--danger-line)">' + esc(p.name) + ' · ' + p.count + '</span>').join(' ') : '<span class="dim">无</span>') + '</div>' +
+    '</div>';
+
+  html += sectionHead('逐页摘要', gs.pageCount + ' 页');
+  html += '<div class="table-wrap"><table class="data-table"><thead><tr><th>页面</th><th>设备 / 尺寸</th><th>主题</th><th>强调色</th><th>触控不达标</th><th>对比度 &lt;4.5</th><th>关键词</th></tr></thead><tbody>' +
+    gs.pageSummaries.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.device) + ' / ' + p.width + '×' + p.height + '</td><td>' + esc(p.theme || '') + '</td><td class="mono">' + (p.accent || '—') + '</td><td>' + p.touchFail + '</td><td>' + p.contrastFail + '</td><td class="dim">' + esc((p.keywords || []).join(' · ')) + '</td></tr>').join('') +
+    '</tbody></table></div>';
+
+  html += sectionHead('跨页面建议');
+  html += '<div class="panel" style="padding:12px 14px;font-size:12.5px;line-height:1.9">' +
+    gs.recommendations.map(r => '<div style="margin:4px 0">• ' + esc(r) + '</div>').join('') + '</div>';
+
+  return html;
+}
+
 function renderComponents() {
   const d = state.data;
   const st = state.comp;
@@ -1264,6 +1353,8 @@ const RAW_FILES = [
   ['原型播放.html', '单文件可交互原型：点击热区切换画板 / 叠加层 / 返回；未配置原型时自动推断跳转（离线双击可用）'],
   ['移动端适配.md', '移动端适配规范：DPI 倍率切图 / 360dp 栅格 / 48dp 触控热区 / 文字对比度审计'],
   ['移动端适配.json', '移动端适配审计结构化数据（热区 / 对比度 / 图标切图矩阵）'],
+  ['全部页面综合解析.md', '全部页面综合解析：统一设计语言 / DPI / 栅格 / 字体 / 色彩 / 组件 / 可达性总览'],
+  ['全部页面综合解析.json', '全部页面综合解析结构化数据'],
   ['提炼.md', '设计标准 / 组件 / 页面 / 资源，一页看完'],
   ['report.md', '解析概览与产物说明'],
   ['outline.txt', '完整节点树（含绝对坐标）'],
@@ -1276,6 +1367,7 @@ const RAW_FILES = [
 ];
 function renderRaw() {
   const mobileOk = !!(state.data && state.data.mobile && state.data.mobile.applicable);
+  const globalOk = !!(state.data && state.data.globalSpec && state.data.globalSpec.applicable);
   let html = '<div class="toolbar"><b style="font-size:15px">原始数据</b><span class="count">这些文件在导出后可离线查看</span>' +
     '<span class="grow"></span><button class="btn tiny ghost" data-act="export">导出全部</button></div>' +
     '<div class="count" style="margin:-4px 0 12px;color:var(--muted);font-size:12px;line-height:1.7">' +
@@ -1286,6 +1378,7 @@ function renderRaw() {
     '</div><div class="raw-grid">';
   for (const [name, desc] of RAW_FILES) {
     if (/^移动端适配\./.test(name) && !mobileOk) continue;
+    if (/^全部页面综合解析\./.test(name) && !globalOk) continue;
     html += '<div class="raw-card"><b>' + name + '</b><span>' + desc + '</span><div class="row">' +
       '<button class="btn tiny" data-view-file="' + name + '">查看</button>' +
       (name === '原型播放.html' ? '<a class="btn tiny" style="text-decoration:none" target="_blank" rel="noopener" href="' + (LOCAL ? LOCAL.fileHtmlUrl(name) : jobBase() + '/file?name=' + encodeURIComponent(name)) + '">打开播放</a>' : '') +
@@ -1301,13 +1394,15 @@ function renderRaw() {
           : (f.kind === 'prompt-global' ? '全局实现提示词'
             : (f.kind === 'mobile' ? '移动端适配规范'
               : (f.kind === 'pagespecs' ? '页面规范与设计语言'
-                : ((f.page || '') + ' · ' + (f.title || (f.kind === 'prompt' ? '实现提示词' : '页面标准')))))));
+                : (f.kind === 'globalspec' ? '全部页面综合解析'
+                  : ((f.page || '') + ' · ' + (f.title || (f.kind === 'prompt' ? '实现提示词' : '页面标准'))))))));
       const desc = f.kind === 'index' ? '所有交付文件索引'
         : (f.kind === 'overview' ? '全局设计标准 / 页面 / 组件 / 流程 / 模板矩阵'
           : (f.kind === 'prompt-global' ? '整份稿子的实施顺序与动效原则'
             : (f.kind === 'mobile' ? 'DPI 倍率 / 栅格 / 48dp 热区 / 对比度审计'
               : (f.kind === 'pagespecs' ? '每页设备 / DPI / 栅格 / 排版 / 色彩 / 组件 / 交互 / 可达性 / 设计语言讲述稿'
-                : (f.kind === 'prompt' ? f.name.split('/').pop() : '页面交付标准')))));
+                : (f.kind === 'globalspec' ? '全稿统一设计语言 / 字体 / 色彩 / 组件 / 可达性 / 逐页摘要'
+                  : (f.kind === 'prompt' ? f.name.split('/').pop() : '页面交付标准'))))));
       html += '<div class="raw-card"><b>' + esc(label) + '</b><span>' + esc(desc) + '</span><div class="row">' +
         '<button class="btn tiny" data-view-file="' + esc(f.name) + '">查看</button>' +
         '<a class="btn tiny ghost" style="text-decoration:none" href="' + (LOCAL ? LOCAL.fileDownloadUrl(f.name) : jobBase() + '/file?name=' + encodeURIComponent(f.name)) + '" download="' + esc(f.name.split('/').pop()) + '">下载</a></div></div>';
@@ -1405,7 +1500,30 @@ async function onContentClick(e) {
     if (a === 'copy-json') { copyText(JSON.stringify(f.tokens, null, 2)); return toast('设计标准 JSON 已复制'); }
     if (a === 'copy-spec') {
       const specs = state.data.pageSpecs || [];
-      const spec = specs.find(s => s.id === state.specId) || specs[0];
+      const foundSpec = specs.find(s => s.id === state.specId);
+      const gs = state.data.globalSpec;
+      if ((!state.specId || state.specId === '__all__' || !foundSpec) && gs && gs.applicable) {
+        const lines = [
+          '## 全部页面综合解析',
+          '',
+          gs.designLanguage.narrative,
+          '',
+          '关键词：' + gs.designLanguage.keywords.join(' · '),
+          '',
+          '页面数：' + gs.pageCount + '（' + gs.designLanguage.device + '）',
+          'DPI 策略：mdpi 160 / hdpi 240 / xhdpi 320 / xxhdpi 480 / xxxhdpi 640；移动基准 ' + gs.dpi.mobileBaseDp + 'dp',
+          '栅格：' + gs.designLanguage.gridStory,
+          '字体：' + gs.designLanguage.fontStory,
+          '色彩：' + gs.designLanguage.colorStory,
+          '可达性：' + gs.designLanguage.a11yStory,
+          '',
+          '跨页面建议：',
+          ...gs.recommendations.map(r => '- ' + r)
+        ];
+        copyText(lines.join('\n'));
+        return toast('已复制全部页面综合解析');
+      }
+      const spec = foundSpec || specs[0];
       if (!spec) return toast('没有页面规范可复制', true);
       const d = spec.density, g = spec.grid || {};
       const lines = [

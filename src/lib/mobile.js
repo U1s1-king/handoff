@@ -153,23 +153,6 @@ function buildMobileSpec(doc, pages, prototype) {
   const frameIds = new Set(frames.map(x => x.f.id));
   const frameMap = new Map(frames.map(x => [x.f.id, x]));
 
-  /* ---------- 1. 根画板与父子关系 ---------- */
-  const roots = frames.map(x => doc.byId.get(x.f.id)).filter(Boolean);
-  const parentMap = new Map();
-  const frameNodes = new Map();
-  const walkAll = (node, top) => {
-    parentMap.set(node, parentMap.get(node) || null);
-    for (const c of core.childrenOf(doc, node)) {
-      parentMap.set(c, node);
-      walkAll(c, top);
-    }
-  };
-  for (const r of roots) {
-    const id = core.gk(r.guid);
-    frameNodes.set(id, r);
-    for (const c of core.childrenOf(doc, r)) walkAll(c, r);
-  }
-
   /* ---------- 2. 设计稿宽度分布 / 栅格检测 ---------- */
   const widthCounts = {};
   for (const x of frames) widthCounts[x.f.w] = (widthCounts[x.f.w] || 0) + 1;
@@ -233,12 +216,12 @@ function buildMobileSpec(doc, pages, prototype) {
   });
 
   /* ---------- 3. 文字对比度 ---------- */
-  const bgOf = (textNode, frameNode) => {
+  const bgOf = (textNode, frameNode, parMap) => {
     /* parent chain from text to frame, reverse → top-down */
     const anc = [];
-    let p = parentMap.get(textNode);
+    let p = parMap.get(textNode);
     let guard = 0;
-    while (p && guard++ < 100) { anc.push(p); if (p === frameNode) break; p = parentMap.get(p); }
+    while (p && guard++ < 100) { anc.push(p); if (p === frameNode) break; p = parMap.get(p); }
     anc.reverse();
     let bg = { r: 255, g: 255, b: 255, a: 1 };
     for (const node of anc) {
@@ -255,6 +238,12 @@ function buildMobileSpec(doc, pages, prototype) {
   for (const x of frames) {
     const f = x.f, fn = doc.byId.get(f.id);
     if (!fn) continue;
+    /* 每帧独立父级映射：实例 / 组件节点可能被多个画板共享，避免跨画板覆盖父级 */
+    const parMap = new Map();
+    const buildPar = n => {
+      for (const c of core.childrenOf(doc, n)) { parMap.set(c, n); buildPar(c); }
+    };
+    buildPar(fn);
     const visit = (node) => {
       if (!node || node.visible === false) return;
       if (node.type === 'TEXT') {
@@ -262,7 +251,7 @@ function buildMobileSpec(doc, pages, prototype) {
         const paint = core.firstVisiblePaint(node.fillPaints);
         const fgBase = paintRgb(paint);
         if (raw && fgBase && fgBase.a > 0) {
-          const bg = bgOf(node, fn);
+          const bg = bgOf(node, fn, parMap);
           const alpha = fgBase.a * (node.opacity == null ? 1 : Number(node.opacity));
           const fg = blend({ ...fgBase, a: alpha }, bg);
           const fs = Number(node.fontSize) || 14;

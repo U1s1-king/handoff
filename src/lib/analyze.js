@@ -850,6 +850,8 @@ function analyze(doc) {
   try { mobile = mobileLib.buildMobileSpec(doc, pages, prototype); } catch (e) { mobile = { applicable: false, reason: '移动端审计失败：' + e.message }; }
   let pageSpecs = [];
   try { pageSpecs = pageSpecLib.buildPageSpecs(doc, { pages: pages, prototype: prototype, mobile: mobile }); } catch (e) { pageSpecs = []; }
+  let globalSpec = null;
+  try { globalSpec = pageSpecLib.buildGlobalSpec(pageSpecs); } catch (e) { globalSpec = { applicable: false, pageCount: 0 }; }
 
   /* ===== 5. 概览 ===== */
   const thumbSize = doc.meta && doc.meta.client_meta && doc.meta.client_meta.thumbnail_size;
@@ -877,10 +879,11 @@ function analyze(doc) {
     prototypeInferred: !!prototype.inferred,
     mobile: !!(mobile && mobile.applicable),
     pageSpecs: pageSpecs.length,
+    globalSpec: !!(globalSpec && globalSpec.applicable),
     hasThumbnail: !!doc.thumbnail
   };
 
-  return { info, tokens, components, componentFolders, pages, assets, prototype, mobile, pageSpecs };
+  return { info, tokens, components, componentFolders, pages, assets, prototype, mobile, pageSpecs, globalSpec };
 }
 
 /* ---------- 导出 Markdown ---------- */

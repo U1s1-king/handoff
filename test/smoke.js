@@ -136,6 +136,15 @@ if (!sample) {
     const md = pageSpecLib.pageSpecMarkdown(s);
     assert.ok(md.includes('DPI') && md.includes('设计语言讲述稿'), '页面规范 Markdown 应包含 DPI 与设计语言章节');
   });
+  ok('全部页面综合解析', () => {
+    const pageSpecLib = require(path.join(ROOT, 'src/lib/pagespec.js'));
+    const g = analysis.globalSpec;
+    assert.ok(g && g.applicable, 'analysis 应包含 globalSpec');
+    assert.ok(g.pageCount === analysis.pageSpecs.length, '综合解析页数应与页面规范一致');
+    assert.ok(g.designLanguage && g.designLanguage.narrative.length > 20, '应输出全稿设计语言总结');
+    const md = pageSpecLib.globalSpecMarkdown(g);
+    assert.ok(md.includes('逐页摘要') && md.includes('跨页面建议'), '综合解析 Markdown 应包含逐页摘要与建议');
+  });
 }
 
 if (!process.exitCode) console.log('\n全部通过（' + passed + ' 项）');
